@@ -508,6 +508,12 @@ Hub.stream = (function(){
 Hub.catalog = (function(){
   var CHECKED = Hub.util.CHECKED;
   var OR_CACHE_KEY = 'uaihub.v2.orfree';
+  /* Free OpenRouter models that failed a real one-line request on a free key
+     (8 Dec 2026). They stay out of the list until someone re-tests them. */
+  var OPENROUTER_FAILED = {
+    'scaledown/toolcall:free': '400 — the model rejects a plain chat message and needs a tools array',
+    'google/gemma-4-31b-it:free': '429 — temporarily rate-limited upstream on two separate tries'
+  };
   var adapters = {};
   var order = [];
 
@@ -568,6 +574,7 @@ Hub.catalog = (function(){
       }).then(function(j){
         var list = (j.data || []).filter(function(m){
           if(!/:free$/.test(m.id)) return false;
+          if(OPENROUTER_FAILED[m.id]) return false;
           var p = m.pricing || {};
           return Number(p.prompt) === 0 && Number(p.completion) === 0;
         }).map(function(m){
@@ -1020,7 +1027,7 @@ Hub.ui = (function(){
       var list = groups[p]; if(!list || !list.length) return;
       html += '<h2>' + esc(Hub.keys.META[p].label) + '</h2>';
       html += '<div class="note" style="margin:-4px 0 8px">' +
-        (p === 'openrouter' ? 'مقروءة لايف من openrouter.ai/api/v1/models ومفلترة على :free وسعر صفر.'
+        (p === 'openrouter' ? 'مقروءة لايف من openrouter.ai/api/v1/models، ومفلترة على :free وسعر صفر، وكل موديل اتجرب بطلب حقيقي على مفتاحك (فحص 8 ديسمبر 2026) — اللي رجع خطأ بيتشال من القايمة.'
          : p === 'gemini' ? 'مقروءة من صفحة أسعار Google — الـAPI مبينشرش أسعار، ومحصورة في اللي ردّ على طلب حقيقي (فحص 8 ديسمبر 2026).'
          : 'موديلات السيرفر اللي انت شغّله. مفيش تسعير هنا لأنه على جهازك.') + '</div>';
       html += '<div class="mlist">' + list.map(function(m){
