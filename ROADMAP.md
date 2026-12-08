@@ -58,3 +58,23 @@
 1. هل نبدأ الخطوة اللي بعدها (بحث وتصدير + GitHub discovery) قبل أي سيرفر؟ التكلفة صفر.
 2. هل نشترك في سيرفر $4–5/شهر دلوقتي، ولا نأجل لحد ما يبقى فيه حاجة محتاجة تشغيل 24 ساعة؟
 3. هل نرفع حد OpenRouter بـ10 كريدت مرة واحدة (50 → 1000 طلب/يوم)؟ محتاج كارت.
+
+---
+
+## Registry v2 (done) and what it does not do yet
+
+Done and tested at 390px: registry file with 18 manifests across 11 kinds and 8
+declared adapters, six panels (marketplace, installed, updates, dependency
+manager, security review, registry sources), install/uninstall/enable/disable/
+update/rollback with integrity checks, dependency validation and blocking,
+per-module configuration, cost monitor, activity log, emergency disable, import
+of external definitions, and a demo module added by editing the data file only.
+
+Next, in order:
+1. A runtime for one external kind, so an adapter stops being a label. MCP is
+   the smallest useful one, and it needs a backend process runner.
+2. Signing for imported definitions, so "trusted" means a verified publisher
+   instead of "ships with the app".
+3. A real sandbox (worker + strict CSP + permission wall) before any community
+   code is allowed anywhere near the app.
+4. A registry source list the user curates, with per-source trust decisions.
