@@ -249,6 +249,28 @@ p{margin:0 0 10px}
   .srcrow{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;font-size:12px}
   .srcrow .u{font-size:11px;color:var(--dim);word-break:break-all;margin-top:3px}
   .btn.small.danger{color:var(--err);border-color:var(--err)}
+
+  /* agents / orchestration */
+  .acard{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:var(--card)}
+  .acard .hd{display:flex;justify-content:space-between;gap:8px;align-items:center}
+  .acard .rl{font-size:11px;color:var(--dim)}
+  .acard input,.acard select,.acard textarea{font:inherit;font-size:12.5px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
+  .acard textarea{min-height:56px;resize:vertical}
+  .acard label{display:block;font-size:11px;color:var(--dim);margin:6px 0 2px}
+  .tl{border-inline-start:2px solid var(--line);padding-inline-start:10px;margin-top:8px;display:grid;gap:6px}
+  .tli{font-size:11.5px;line-height:1.5}
+  .tli .who{font-weight:700}
+  .tli .kind{font-size:10px;color:var(--dim)}
+  .tli.req .kind{color:var(--ok)}
+  .tli.fail .kind,.tli.error .kind{color:var(--err)}
+  .tli.retry .kind{color:var(--warn)}
+  .usage{display:grid;grid-template-columns:1fr auto auto;gap:4px 8px;font-size:11.5px;margin-top:6px}
+  .usage b{font-weight:600}
+  .rep h3,.rep h4{margin:10px 0 4px;font-size:13px}
+  .rep ul{margin:4px 0;padding-inline-start:18px;font-size:12.5px;line-height:1.7}
+  .caps{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:8px 0}
+  .caps label{font-size:11px;color:var(--dim);display:grid;gap:2px}
+  .caps input{font:inherit;font-size:12.5px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
 </style>
 </head>
 <body>
@@ -343,6 +365,43 @@ p{margin:0 0 10px}
   </main>
 
   <!-- VIEW: MODULES (dynamic registry) -->
+  <main id="v-agents" class="view hidden">
+    <div class="pad">
+      <h1>الوكلاء</h1>
+      <p class="sub">محرك تنسيق حقيقي: كل وكيل له دوره وتعليماته وموديله، وكل وكيل بيعمل طلبه بنفسه. المدير بيقسّم، والفريق بينفّذ، والمراجع بيحكم بمعايير مكتوبة، وبعدين المدير بيجمّع.</p>
+      <div class="rule">
+        <b>مفيش sandbox ومفيش تشغيل 24/7:</b> المحرك بيشتغل وأنت فاتح التطبيق بس، ومفيش أدوات خارجية بتتنفّذ.
+        كل الطلبات على موديلات مجانية. الحدود صلبة: من ٣ لـ ٥ وكلاء، من ٠ لـ ٣ جولات مراجعة، سقف توكن للمهمة، وقت لكل طلب،
+        ووقف تلقائي بعد فشل متتالي — وأي حد بيتحط بيوقف المهمة ويقول في التقرير إنها ناقصة.
+      </div>
+      <div id="agentstate" class="note"></div>
+      <div class="msec">الفريق</div>
+      <div id="teamlist"></div>
+      <div class="acts" style="margin-top:6px"><button class="btn small" id="addagent">+ ضيف وكيل</button><button class="btn small" id="resetteam">فريق افتراضي</button></div>
+      <div class="msec">الحدود</div>
+      <div class="caps">
+        <label>أقصى طلبات للمهمة<input id="capreq" type="number" min="3" max="40"></label>
+        <label>أقصى توكن لكل وكيل<input id="captok" type="number" min="200" max="4000"></label>
+        <label>أقصى جولات مراجعة<input id="capround" type="number" min="0" max="4"></label>
+        <label>أقصى وكلاء في التقسيم<input id="capagents" type="number" min="1" max="5"></label>
+        <label>سقف التوكن للمهمة<input id="captot" type="number" min="500" max="20000"></label>
+        <label>وقت الطلب (ثانية)<input id="captimeout" type="number" min="5" max="120"></label>
+        <label>أقصى فشل متتالي<input id="capfail" type="number" min="1" max="5"></label>
+      </div>
+      <div class="msec">المهمة</div>
+      <textarea id="agenttask" placeholder="اكتب المهمة اللي عايز الفريق ينفذها…" style="width:100%;min-height:84px;font:inherit;font-size:13px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)"></textarea>
+      <div class="acts" style="margin-top:8px">
+        <button class="btn primary" id="runteam">شغّل الفريق</button>
+        <button class="btn small" id="stopteam">وقف</button>
+      </div>
+      <div class="msec">التنفيذ</div>
+      <div id="runtimeline"></div>
+      <div id="runreport"></div>
+      <div class="msec">مهام سابقة</div>
+      <div id="runhistory"></div>
+    </div>
+  </main>
+
   <main id="v-modules" class="view hidden">
     <div class="pad">
       <h1>الموديولات</h1>
@@ -375,6 +434,7 @@ p{margin:0 0 10px}
     <button data-view="models"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>الموديلات</button>
     <button data-view="keys"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><circle cx="8" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 12h9M17 12v4M20 12v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>المفاتيح</button>
     <button data-view="modules"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 7h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="9.5" cy="7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="14.5" cy="17" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>الموديولات</button>
+    <button data-view="agents"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><circle cx="9" cy="8" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16.5" cy="14.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 19c.6-2.6 2.4-4 4.5-4s3.9 1.4 4.5 4M14 9.5c1.6 0 2.8 1 3.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>الوكلاء</button>
     <button data-view="system"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>النظام</button>
   </nav>
 </div>
@@ -1498,6 +1558,489 @@ Hub.registry = (function(){
 })();
 
 /* ---------------- LAYER 5: UI ---------------- */
+/* ---------------- LAYER 6: multi-agent orchestration engine ----------------
+   Real requests, one per agent, through the same provider adapters the chat
+   uses. The engine never touches the DOM: the UI reads its state and renders.
+   Caps are hard: a run stops at the request or token ceiling instead of
+   overshooting, and only free models can be assigned.
+--------------------------------------------------------------------------- */
+Hub.orchestrator = (function(){
+  var STORE = 'uaihub.v2.agents';
+  var U = Hub.util;
+  /* ceilings the user cannot exceed, no matter what the inputs say */
+  var HARD = {agents:5, rounds:3, requests:20, tokensTotal:20000, timeoutMs:120000, failures:5};
+  var DEF_CAPS = {maxRequests:12, maxTokensPerAgent:900, maxTokensTotal:8000,
+                  maxRounds:2, maxAgents:4, requestTimeoutMs:45000, maxConsecutiveFailures:3};
+  var ROLES = [
+    {role:'manager', name:'المدير', prompt:'انت مدير فريق. بتقسّم المهمة لمهام فرعية واضحة، وتحدد معايير قبول قابلة للفحص، وبعدين بتدمج نتايج الفريق في تقرير واحد. متخترعش نتايج مش موجودة، ولو حاجة مش متأكد منها حطها في الافتراضات.'},
+    {role:'researcher', name:'الباحث', prompt:'انت باحث. جاوب من معرفتك وبس، ومتقولش إنك دورت على الويب لأن مفيش بحث متاح. أي معلومة مش متأكد منها اكتب جنبها (غير متحقق).'},
+    {role:'developer', name:'المطور', prompt:'انت مطوّر. اكتب حل عملي وملموس، وكود لو المطلوب كود. اشرح القرارات المهمة باختصار.'},
+    {role:'reviewer', name:'المراجع', prompt:'انت مراجع صارم. دورك تلاقي الأخطاء والافتراضات غير المبررة والناقص. موافقة الفريق على نفسها مش دليل. لازم ترد JSON بالشكل المطلوب، وكل معيار بحكم pass أو fail وسبب ملموس.'},
+    {role:'tester', name:'المختبر', prompt:'انت مختبر. اكتب حالات اختبار ملموسة ونتايج متوقعة، وأي حاجة محتاجة تشغيل فعلي اكتبها (محتاج تشغيل).'}
+  ];
+
+  function st(){
+    var v = Hub.storage.get(STORE, null);
+    if(!v || typeof v !== 'object') v = {};
+    v.teams = v.teams || [];
+    v.runs = v.runs || [];
+    return v;
+  }
+  function save(v){ Hub.storage.set(STORE, v); }
+
+  function freeModels(){
+    return Hub.catalog.list().filter(function(m){
+      return Hub.catalog.isFree(m.provider, m.id) && Hub.keys.status(m.provider);
+    });
+  }
+  function defaultTeam(){
+    var ms = freeModels();
+    var agents = ROLES.map(function(r, i){
+      var m = ms.length ? ms[i % ms.length] : null;
+      return {id:'a' + (i + 1), role:r.role, name:r.name, prompt:r.prompt,
+              model: m ? {provider:m.provider, id:m.id, name:m.name} : null,
+              tools:[], perms: r.role === 'manager' ? ['plan','assign','merge'] : (r.role === 'reviewer' ? ['review'] : ['work'])};
+    });
+    return {id:'team-default', name:'الفريق الافتراضي', agents:agents, caps: JSON.parse(JSON.stringify(DEF_CAPS))};
+  }
+  function team(){
+    var v = st();
+    if(!v.teams.length){ v.teams.push(defaultTeam()); save(v); }
+    var t = v.teams[0];
+    t.caps = t.caps || JSON.parse(JSON.stringify(DEF_CAPS));
+    t.agents = t.agents || [];
+    return t;
+  }
+  function saveTeam(t){ var v = st(); v.teams[0] = t; save(v); }
+  function resetTeam(){ var v = st(); v.teams = [defaultTeam()]; save(v); return v.teams[0]; }
+  function setAgent(id, patch){
+    var t = team();
+    t.agents.forEach(function(a){ if(a.id === id){ Object.keys(patch).forEach(function(k){ a[k] = patch[k]; }); } });
+    saveTeam(t); return t;
+  }
+  function addAgent(){
+    var t = team();
+    if(t.agents.length >= HARD.agents) return {ok:false, msg:'أقصى عدد وكلاء في النسخة دي ' + HARD.agents};
+    var ms = freeModels();
+    var m = ms.length ? ms[t.agents.length % ms.length] : null;
+    t.agents.push({id:'a' + (t.agents.length + 1) + '-' + Math.random().toString(36).slice(2,6),
+                   role:'worker', name:'وكيل ' + (t.agents.length + 1), prompt:'انت عضو في فريق. نفّذ المهمة اللي بتاخدها بدقة واكتب النتيجة النهائية بس.',
+                   model: m ? {provider:m.provider, id:m.id, name:m.name} : null, tools:[], perms:['work']});
+    saveTeam(t); return {ok:true, team:t};
+  }
+  function removeAgent(id){
+    var t = team();
+    if(t.agents.length <= 1) return {ok:false, msg:'لازم يفضل وكيل واحد على الأقل'};
+    t.agents = t.agents.filter(function(a){ return a.id !== id; });
+    saveTeam(t); return {ok:true, msg:'اتشال'};
+  }
+  function clamp(n, lo, hi){ n = Math.round(Number(n)); if(!isFinite(n)) return lo; return Math.min(hi, Math.max(lo, n)); }
+  function setCaps(c){
+    var t = team();
+    if('maxRequests' in c) t.caps.maxRequests = clamp(c.maxRequests, 1, HARD.requests);
+    if('maxTokensPerAgent' in c) t.caps.maxTokensPerAgent = clamp(c.maxTokensPerAgent, 100, 4000);
+    if('maxTokensTotal' in c) t.caps.maxTokensTotal = clamp(c.maxTokensTotal, 500, HARD.tokensTotal);
+    if('maxRounds' in c) t.caps.maxRounds = clamp(c.maxRounds, 0, HARD.rounds);
+    if('maxAgents' in c) t.caps.maxAgents = clamp(c.maxAgents, 1, HARD.agents);
+    if('requestTimeoutMs' in c) t.caps.requestTimeoutMs = clamp(c.requestTimeoutMs, 5000, HARD.timeoutMs);
+    if('maxConsecutiveFailures' in c) t.caps.maxConsecutiveFailures = clamp(c.maxConsecutiveFailures, 1, HARD.failures);
+    saveTeam(t); return t.caps;
+  }
+
+  /* ---------- run state ---------- */
+  var live = null;      // the run in flight (in memory; also persisted on every step)
+  var abort = null;
+
+  function persist(run){
+    var v = st();
+    var copy = JSON.parse(JSON.stringify(run));
+    delete copy.signal;
+    var i = -1;
+    v.runs.forEach(function(r, k){ if(r.id === copy.id) i = k; });
+    if(i >= 0) v.runs[i] = copy; else v.runs.unshift(copy);
+    v.runs = v.runs.slice(0, 12);
+    save(v);
+  }
+  function runs(){ return st().runs; }
+  function runById(id){ var out = null; runs().forEach(function(r){ if(r.id === id) out = r; }); return out; }
+  function current(){ return live; }
+  function step(run, agent, kind, text){
+    run.steps.push({at:U.now(), agent: agent ? agent.name : 'المحرك', role: agent ? agent.role : 'engine',
+                    model: agent && agent.model ? agent.model.name : '', kind:kind, text:String(text || '').slice(0, 400)});
+    if(run.steps.length > 240) run.steps = run.steps.slice(-240);
+    persist(run);
+  }
+  function delay(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+  function parseJson(txt){
+    var t = String(txt || '');
+    var a = t.indexOf('{'), b = t.lastIndexOf('}');
+    if(a < 0 || b <= a) return null;
+    var raw = t.slice(a, b + 1);
+    try{ return JSON.parse(raw); }catch(e){}
+    try{ return JSON.parse(raw.replace(/,\s*([}\]])/g, '$1')); }catch(e){}
+    return null;
+  }
+
+  function agentFor(run, role){
+    var hit = null;
+    run.team.forEach(function(a){ if(!hit && a.role === role) hit = a; });
+    if(!hit) run.team.forEach(function(a){ if(!hit && a.role !== 'manager') hit = a; });
+    return hit || run.team[0];
+  }
+  function findRole(run, role){
+    var hit = null;
+    run.team.forEach(function(a){ if(!hit && a.role === role) hit = a; });
+    return hit;
+  }
+
+  function callAgent(run, agent, userText, label){
+    if(!agent) return Promise.reject(new Error('مفيش وكيل للدور ده'));
+    if(!agent.model) return Promise.reject(new Error('الوكيل ' + agent.name + ' من غير موديل'));
+    if(run.usage.requests >= run.caps.maxRequests){
+      var e = new Error('وصلنا الحد الأقصى للطلبات (' + run.caps.maxRequests + ') — المهمة اتوقفت.');
+      e.cap = true; e.capKind = 'requests'; return Promise.reject(e);
+    }
+    if(run.usage.tokens >= run.caps.maxTokensTotal){
+      var et = new Error('وصلنا سقف التوكن للمهمة (~' + run.caps.maxTokensTotal + ') — المهمة اتوقفت.');
+      et.cap = true; et.capKind = 'tokens'; return Promise.reject(et);
+    }
+    if(run.stopped){ var es = new Error('المهمة اتوقفت بأمر منك'); es.cap = true; es.capKind = 'manual'; return Promise.reject(es); }
+    var provider = agent.model.provider;
+    var ad = Hub.catalog.adapter(provider);
+    if(!ad) return Promise.reject(new Error('مفيش adapter للمزوّد ' + provider));
+    var k = Hub.keys.get(provider) || {};
+    var full = '### دورك (' + agent.name + ' — ' + agent.role + ')\n' + agent.prompt +
+      '\n\n' + userText + '\n\n### سقف الرد\nخليك في حدود ' + run.caps.maxTokensPerAgent + ' توكن تقريبًا، واكتب النتيجة النهائية من غير مقدمات.';
+    run.usage.requests++;
+    step(run, agent, 'req', label + ' → ' + agent.model.name);
+    var out = '';
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timedOut = false;
+    var timer = null;
+    var onRunAbort = function(){ if(ctrl) try{ ctrl.abort(); }catch(e){} };
+    if(ctrl){
+      timer = setTimeout(function(){ timedOut = true; try{ ctrl.abort(); }catch(e){} }, run.caps.requestTimeoutMs);
+      if(run.signal && run.signal.addEventListener) run.signal.addEventListener('abort', onRunAbort);
+    }
+    function cleanup(){
+      if(timer) clearTimeout(timer);
+      if(run.signal && run.signal.removeEventListener) run.signal.removeEventListener('abort', onRunAbort);
+    }
+    var p = ad.chat({key:k.key || '', baseUrl:k.baseUrl || '', model:agent.model.id,
+                     messages:[{role:'user', content:full}], signal: ctrl ? ctrl.signal : run.signal,
+                     onDelta:function(t){ out += t; }});
+    return p.then(function(res){
+      cleanup();
+      if(!out && typeof res === 'string') out = res;
+      var est = Math.ceil((full.length + out.length) / 4);
+      run.usage.tokens += est;
+      var ua = run.usage.perAgent[agent.id] || (run.usage.perAgent[agent.id] = {name:agent.name, role:agent.role, model:agent.model.name, requests:0, tokens:0});
+      ua.requests++; ua.tokens += est;
+      if(est > run.caps.maxTokensPerAgent * 2){
+        step(run, agent, 'note', 'الرد أطول من السقف (~' + est + ' توكن) — هيتقص في التقرير.');
+      }
+      step(run, agent, 'res', (out || '').replace(/\s+/g, ' ').slice(0, 180));
+      if(run.usage.tokens >= run.caps.maxTokensTotal){
+        var ec = new Error('وصلنا سقف التوكن للمهمة (~' + run.caps.maxTokensTotal + ') — المهمة اتوقفت.');
+        ec.cap = true; ec.capKind = 'tokens'; throw ec;
+      }
+      return out;
+    }, function(err){
+      cleanup();
+      if(timedOut){
+        var eo = new Error('الطلب عدّى الوقت المسموح (' + Math.round(run.caps.requestTimeoutMs / 1000) + ' ثانية) واتلغى');
+        eo.timeout = true; eo.status = 408; throw eo;
+      }
+      throw err;
+    });
+  }
+
+  function withRetry(run, agent, userText, label, tries){
+    tries = tries || 0;
+    return callAgent(run, agent, userText, label).then(function(txt){
+      run.failures = 0;
+      return txt;
+    }, function(err){
+      if(err && err.cap) throw err;
+      if(run.stopped || (err && (err.name === 'AbortError' || /abort/i.test(String(err && err.message || ''))))) throw err;
+      var code = err && err.status;
+      var rate = code === 429 || /rate|limit|quota|too many/i.test(String(err && err.message || ''));
+      if(tries < 2 && (rate || !code || code >= 500)){
+        step(run, agent, 'retry', 'محاولة ' + (tries + 2) + ' بعد: ' + String(err && err.message || err).slice(0, 100));
+        return delay(tries === 0 ? 1500 : 4000).then(function(){ return withRetry(run, agent, userText, label, tries + 1); });
+      }
+      run.failures = (run.failures || 0) + 1;
+      step(run, null, 'note', 'فشل متتالي: ' + run.failures + ' من ' + run.caps.maxConsecutiveFailures);
+      if(run.failures >= run.caps.maxConsecutiveFailures){
+        var ef = new Error('فشل متتالي ' + run.failures + ' مرات — المهمة اتوقفت');
+        ef.cap = true; ef.capKind = 'failures'; throw ef;
+      }
+      throw err;
+    });
+  }
+
+  /* ---------- plan ---------- */
+  function fallbackPlan(run, why){
+    var workers = run.team.filter(function(a){ return a.role !== 'manager' && a.role !== 'reviewer'; });
+    if(!workers.length) workers = [run.team[0]];
+    var subtasks = workers.slice(0, run.caps.maxAgents).map(function(a, i){
+      return {id:'s' + (i + 1), role:a.role, title:'مساهمة ' + a.name, brief:'قدّم أفضل مساهمة في المهمة من دورك.', deps:[]};
+    });
+    run.criteria = ['المطلوب في المهمة اتغطى بالكامل', 'كل نتيجة لها أساس واضح أو معلّمة كغير متحققة', 'مفيش مصادر أو أرقام مخترعة'];
+    step(run, null, 'note', 'تقسيم تلقائي (' + why + ') — المدير مش رجّع خطة صالحة.');
+    return subtasks;
+  }
+  function normalizePlan(run, list){
+    var out = [], ids = {};
+    list.slice(0, run.caps.maxAgents).forEach(function(x, i){
+      var id = String(x.id || ('s' + (i + 1))).slice(0, 8);
+      if(ids[id]) id = id + i;
+      ids[id] = 1;
+      out.push({id:id, role:String(x.role || 'worker'), title:String(x.title || ('مهمة ' + id)).slice(0, 120),
+                brief:String(x.brief || '').slice(0, 600), deps:Array.isArray(x.deps) ? x.deps.filter(function(d){ return ids[d]; }) : []});
+    });
+    return out;
+  }
+  function decompose(run){
+    var mgr = findRole(run, 'manager');
+    if(!mgr || !mgr.model){ return Promise.resolve(fallbackPlan(run, 'مفيش مدير بموديل')); }
+    var roles = run.team.map(function(a){ return a.role; }).join(', ');
+    var prompt = 'المهمة الكاملة: ' + run.task + '\n\nأدوار الفريق المتاحة: ' + roles +
+      '\n\nرد بـ JSON بس، من غير أي كلام حواليه، بالشكل ده بالظبط:\n' +
+      '{"criteria":["معيار قبول قابل للفحص","..."],"subtasks":[{"id":"s1","role":"researcher","title":"...","brief":"...","deps":[]}]}' +
+      '\n\nمن 2 لـ ' + run.caps.maxAgents + ' مهام فرعية. استخدم دور واحد من الأدوار المتاحة لكل مهمة. deps فيها ids مهام قبلها لو فيه اعتماد.';
+    return withRetry(run, mgr, prompt, 'تقسيم المهمة').then(function(txt){
+      var j = parseJson(txt);
+      if(!j || !Array.isArray(j.subtasks) || !j.subtasks.length) return fallbackPlan(run, 'رد المدير مش JSON صالح');
+      run.criteria = (Array.isArray(j.criteria) ? j.criteria : []).slice(0, 6).map(function(c){ return String(c).slice(0, 200); });
+      if(!run.criteria.length) run.criteria = ['المطلوب في المهمة اتغطى بالكامل'];
+      var plan = normalizePlan(run, j.subtasks);
+      step(run, mgr, 'plan', 'خطة من ' + plan.length + ' مهام: ' + plan.map(function(x){ return x.id + '=' + x.role; }).join(', '));
+      return plan;
+    });
+  }
+
+  /* ---------- execute ---------- */
+  function runSubtask(run, sub, extra){
+    var agent = agentFor(run, sub.role);
+    if(!agent) return Promise.resolve();
+    var ctx = (sub.deps || []).map(function(d){
+      var r = null;
+      run.results.forEach(function(x){ if(x.sub === d) r = x; });
+      return r && r.ok ? ('### نتيجة ' + d + ' (' + r.role + ')\n' + String(r.text).slice(0, 1200)) : '';
+    }).filter(Boolean).join('\n\n');
+    var prompt = 'المهمة الأصلية: ' + run.task + '\n\nمهمتك الفرعية (' + sub.id + '): ' + sub.title +
+      (sub.brief ? '\n' + sub.brief : '') +
+      (ctx ? '\n\nسياق مشترك من مهام قبلها:\n' + ctx : '') +
+      (extra ? '\n\nملاحظات المراجع اللي لازم تتعالج:\n' + extra : '') +
+      '\n\nاكتب نتيجة مهمتك بس، لأنها هتتجمع مع باقي الفريق.';
+    return withRetry(run, agent, prompt, 'تنفيذ ' + sub.id + (extra ? ' (إعادة)' : '')).then(function(text){
+      run.failures = 0;
+      var rec = {sub:sub.id, role:agent.role, agent:agent.name, model:agent.model ? agent.model.name : '', text:text || '', ok:true, at:U.now()};
+      var i = -1;
+      run.results.forEach(function(x, k){ if(x.sub === sub.id) i = k; });
+      if(i >= 0) run.results[i] = rec; else run.results.push(rec);
+      persist(run);
+    }, function(err){
+      var rec = {sub:sub.id, role:agent.role, agent:agent.name, model:agent.model ? agent.model.name : '',
+                 text:'', ok:false, error:String(err && err.message || err), at:U.now()};
+      var i = -1;
+      run.results.forEach(function(x, k){ if(x.sub === sub.id) i = k; });
+      if(i >= 0) run.results[i] = rec; else run.results.push(rec);
+      step(run, agent, 'fail', 'فشلت ' + sub.id + ': ' + String(err && err.message || err).slice(0, 140));
+      persist(run);
+      if(err && err.cap) throw err;
+    });
+  }
+  function executePlan(run, plan){
+    var done = {};
+    var guard = 0;
+    function wave(){
+      if(guard++ > 20) return Promise.resolve();
+      var ready = plan.filter(function(x){ return !done[x.id] && (x.deps || []).every(function(d){ return done[d]; }); });
+      if(!ready.length) return Promise.resolve();
+      ready.forEach(function(x){ done[x.id] = 1; });
+      return Promise.all(ready.map(function(x){ return runSubtask(run, x); })).then(wave);
+    }
+    return wave();
+  }
+
+  /* ---------- review ---------- */
+  function review(run){
+    var rv = findRole(run, 'reviewer');
+    if(!rv || !rv.model){
+      run.review = {accepted:false, why:'مفيش مراجع بموديل، فالنتيجة مش متحققة.'};
+      step(run, null, 'note', 'مفيش مراجع — النتيجة هتتكتب كغير متحققة.');
+      return Promise.resolve();
+    }
+    var crit = run.criteria.length ? run.criteria.map(function(c, i){ return (i + 1) + '. ' + c; }).join('\n') : '(المدير مجابش معايير)';
+    var body = 'المهمة: ' + run.task + '\n\nمعايير القبول:\n' + crit + '\n\nنتايج الفريق:\n' +
+      run.results.map(function(r){
+        return '[' + r.sub + ' · ' + r.role + ' · ' + r.model + '] ' + (r.ok ? String(r.text).slice(0, 1500) : 'فشل: ' + r.error);
+      }).join('\n\n') +
+      '\n\nرد بـ JSON بس:\n{"perCriterion":[{"criterion":"...","verdict":"pass|fail","evidence":"..."}],"objections":[{"subtask":"s1","reason":"..."}],"verdict":"pass|object"}';
+    return withRetry(run, rv, body, 'مراجعة الجولة ' + (run.round + 1)).then(function(txt){
+      var j = parseJson(txt);
+      if(!j || !Array.isArray(j.perCriterion) || !j.perCriterion.length){
+        run.review = {accepted:false, why:'رد المراجع مش JSON صالح، فالنتيجة مش متحققة.'};
+        step(run, rv, 'note', 'رد المراجع مش JSON صالح — مش هعتبر النتيجة مقبولة.');
+        return;
+      }
+      var allPass = j.perCriterion.every(function(c){
+        return c && c.verdict === 'pass' && c.evidence && String(c.evidence).trim().length > 3;
+      });
+      run.review = {accepted: !!(allPass && j.verdict === 'pass'), perCriterion:j.perCriterion,
+                    objections:Array.isArray(j.objections) ? j.objections : [], round:run.round};
+      step(run, rv, 'note', run.review.accepted ? 'المراجع قبل بمعايير مفحوصة.' : 'المراجع اعترض على ' + (run.review.objections.length || 'بعض') + ' نقطة.');
+      if(!run.review.accepted && run.round >= run.caps.maxRounds){
+        step(run, rv, 'note', 'وصلنا سقف الجولات (' + run.caps.maxRounds + ') — النتيجة هتتكتب كغير مقبولة.');
+        return;
+      }
+      if(!run.review.accepted && run.round < run.caps.maxRounds && run.review.objections.length){
+        run.round++;
+        var chain = Promise.resolve();
+        run.review.objections.forEach(function(o){
+          chain = chain.then(function(){
+            var sub = null;
+            (run.plan || []).forEach(function(x){ if(x.id === o.subtask) sub = x; });
+            if(!sub) return null;
+            return runSubtask(run, sub, String(o.reason || '').slice(0, 500));
+          });
+        });
+        return chain.then(function(){ return review(run); });
+      }
+    });
+  }
+
+  /* ---------- merge ---------- */
+  function mechanicalReport(run, why){
+    return {
+      summary: 'تقرير مجمّع من نتايج الفريق (' + why + '). المدير مرجعش تقرير JSON صالح، فالتجميع اتعمل من المحرك.',
+      contributions: run.results.map(function(r){ return {agent:r.agent, role:r.role, model:r.model, text:(r.ok ? String(r.text).slice(0, 900) : 'فشل: ' + r.error)}; }),
+      disagreements: (run.review && run.review.objections || []).map(function(o){ return o.subtask + ': ' + o.reason; }),
+      assumptions: [], unverified: run.results.filter(function(r){ return !r.ok; }).map(function(r){ return r.sub + ' (' + r.role + ') فشل: ' + r.error; }),
+      sources: []
+    };
+  }
+  function merge(run){
+    var mgr = findRole(run, 'manager');
+    var body = 'المهمة: ' + run.task + '\n\nمعايير القبول:\n' + run.criteria.join('\n') +
+      '\n\nحكم المراجع: ' + (run.review ? (run.review.accepted ? 'مقبول بمعايير مفحوصة' : 'فيه اعتراضات') : 'مفيش مراجعة') +
+      '\n\nنتايج الفريق:\n' + run.results.map(function(r){
+        return '[' + r.sub + ' · ' + r.role + ' · ' + r.model + '] ' + (r.ok ? String(r.text).slice(0, 1600) : 'فشل: ' + r.error);
+      }).join('\n\n') +
+      '\n\nاعتراضات المراجع:\n' + ((run.review && run.review.objections) || []).map(function(o){ return o.subtask + ': ' + o.reason; }).join('\n') +
+      '\n\nرد بـ JSON بس:\n{"summary":"...","contributions":[{"agent":"...","point":"..."}],"disagreements":["..."],"assumptions":["..."],"unverified":["..."],"sources":[]}' +
+      '\n\nقواعد: متضيفش مصادر أو أرقام مش موجودة في نتايج الفريق. أي حاجة مش متأكد منها حطها في unverified. لو فيه خلاف بين وكيلين اكتبه في disagreements.';
+    if(!mgr || !mgr.model){ run.report = mechanicalReport(run, 'مفيش مدير بموديل'); return Promise.resolve(); }
+    return withRetry(run, mgr, body, 'تجميع التقرير').then(function(txt){
+      var j = parseJson(txt);
+      if(!j || !j.summary){ run.report = mechanicalReport(run, 'رد المدير مش JSON صالح'); return; }
+      run.report = {
+        summary: String(j.summary).slice(0, 4000),
+        contributions: Array.isArray(j.contributions) ? j.contributions.slice(0, 10) : [],
+        disagreements: Array.isArray(j.disagreements) ? j.disagreements.slice(0, 12) : [],
+        assumptions: Array.isArray(j.assumptions) ? j.assumptions.slice(0, 12) : [],
+        unverified: Array.isArray(j.unverified) ? j.unverified.slice(0, 12) : [],
+        sources: Array.isArray(j.sources) ? j.sources.slice(0, 12) : []
+      };
+      step(run, mgr, 'merge', 'التقرير النهائي اتجمع من ' + run.results.filter(function(r){ return r.ok; }).length + ' نتيجة.');
+    }, function(err){
+      run.report = mechanicalReport(run, 'طلب التجميع فشل: ' + String(err && err.message || err).slice(0, 120));
+    });
+  }
+
+  /* ---------- start / stop ---------- */
+  function start(taskText){
+    if(live && live.status === 'running') return {ok:false, msg:'فيه مهمة شغالة بالفعل'};
+    var t = team();
+    var txt = String(taskText || '').trim();
+    if(txt.length < 8) return {ok:false, msg:'اكتب مهمة واضحة الأول (٨ حروف على الأقل)'};
+    var ms = freeModels();
+    if(!ms.length) return {ok:false, msg:'مفيش موديل مجاني متاح: محتاج مفتاح واحد على الأقل'};
+    var bad = t.agents.filter(function(a){ return !a.model; });
+    if(bad.length) return {ok:false, msg:'فيه وكيل من غير موديل: ' + bad.map(function(a){ return a.name; }).join('، ')};
+    var uniq = {};
+    t.agents.forEach(function(a){ uniq[a.model.provider + '|' + a.model.id] = 1; });
+    var run = {id:'run-' + Date.now().toString(36), task:txt, at:U.now(), status:'running',
+               caps:JSON.parse(JSON.stringify(t.caps)), team:JSON.parse(JSON.stringify(t.agents)),
+               steps:[], results:[], usage:{requests:0, tokens:0, perAgent:{}}, report:null,
+               criteria:[], round:0, plan:null, review:null, failures:0, stopReason:null,
+               models:Object.keys(uniq).length, freeOnly:true};
+    live = run;
+    abort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    run.signal = abort ? abort.signal : undefined;
+    step(run, null, 'start', 'المهمة بدأت · ' + run.team.length + ' وكيل · ' + run.models + ' موديل مختلف · سقف ' + run.caps.maxRequests + ' طلب');
+    persist(run);
+    decompose(run).then(function(plan){
+      run.plan = plan;
+      return executePlan(run, plan);
+    }).then(function(){ return review(run); })
+      .then(function(){ return merge(run); })
+      .then(function(){
+        run.status = run.stopped ? 'stopped' : 'done';
+        labelReport(run);
+        step(run, null, 'end', 'خلصت: ' + run.usage.requests + ' طلب · ~' + run.usage.tokens + ' توكن');
+        persist(run);
+      })
+      .catch(function(e){
+        var msg = String(e && e.message || e);
+        if(e && e.cap){
+          run.status = 'stopped';
+          run.stopReason = {kind: e.capKind || 'requests', detail: msg};
+        } else if(run.stopped){
+          run.status = 'stopped';
+          run.stopReason = {kind: 'manual', detail: 'اتوقفت بأمر منك'};
+        } else {
+          run.status = 'failed';
+          run.error = msg;
+          run.stopReason = {kind:'error', detail:msg.slice(0, 160)};
+        }
+        step(run, null, 'error', msg);
+        persist(run);
+        return finish(run);
+      });
+    return {ok:true, run:run};
+  }
+  function stop(){
+    if(!live || live.status !== 'running') return {ok:false, msg:'مفيش مهمة شغالة'};
+    live.stopped = true;
+    live.stopReason = {kind:'manual', detail:'اتوقفت بأمر منك'};
+    if(abort) try{ abort.abort(); }catch(e){}
+    live.status = 'stopped';
+    step(live, null, 'stop', 'اتوقفت بأمر منك');
+    persist(live);
+    return {ok:true, msg:'المهمة اتوقفت'};
+  }
+
+  var CAP_LABEL = {requests:'عدد الطلبات', tokens:'سقف التوكن', rounds:'جولات المراجعة',
+                   failures:'الفشل المتتالي', manual:'وقف يدوي', timeout:'وقت الطلب', error:'خطأ في التشغيل'};
+  function labelReport(run){
+    if(!run.report || !run.stopReason || run.report.partial) return;
+    var lbl = CAP_LABEL[run.stopReason.kind] || run.stopReason.kind;
+    run.report.partial = true;
+    run.report.stopKind = run.stopReason.kind;
+    run.report.stopLabel = lbl;
+    run.report.summary = 'تقرير ناقص — المهمة اتوقفت قبل ما تخلص. السبب: ' + lbl +
+      ' (' + run.stopReason.detail + '). ' + run.report.summary;
+  }
+  function finish(run){
+    if(run.report){ labelReport(run); persist(run); return Promise.resolve(); }
+    if(run.stopReason){
+      run.report = mechanicalReport(run, CAP_LABEL[run.stopReason.kind] || run.stopReason.kind);
+      labelReport(run);
+      persist(run);
+      return Promise.resolve();
+    }
+    return merge(run).then(function(){ labelReport(run); persist(run); });
+  }
+
+  return {team:team, resetTeam:resetTeam, setAgent:setAgent, addAgent:addAgent, removeAgent:removeAgent,
+          setCaps:setCaps, start:start, stop:stop, current:current, runs:runs, runById:runById,
+          freeModels:freeModels, DEF_CAPS:DEF_CAPS, ROLES:ROLES};
+})();
+
 Hub.ui = (function(){
   var U = Hub.util, esc = U.esc, md = Hub.md;
   var view = 'chat', rafPending = false, lastBotEl = null;
@@ -1506,16 +2049,17 @@ Hub.ui = (function(){
 
   function setView(v){
     view = v;
-    ['chat','models','keys','modules','system'].forEach(function(n){
+    ['chat','models','keys','modules','agents','system'].forEach(function(n){
       $('v-' + n).classList.toggle('hidden', n !== v);
     });
     Array.prototype.forEach.call(document.querySelectorAll('#tabbar button'), function(b){
       b.classList.toggle('on', b.getAttribute('data-view') === v);
     });
-    $('viewtitle').textContent = {chat:'المحادثة', models:'الموديلات', keys:'المفاتيح', modules:'الموديولات', system:'حالة النظام'}[v];
+    $('viewtitle').textContent = {chat:'المحادثة', models:'الموديلات', keys:'المفاتيح', modules:'الموديولات', agents:'الوكلاء', system:'حالة النظام'}[v];
     if(v === 'models') renderExplorer();
     if(v === 'keys') renderKeys();
     if(v === 'modules') renderModules();
+    if(v === 'agents') renderAgents();
     if(v === 'system') renderSystem();
     if(v === 'chat') renderChat();
     renderChip();
@@ -1806,6 +2350,118 @@ Hub.ui = (function(){
         : '<div class="note">' + esc(R.error() || 'السجل لسه بيتحمّل…') + '</div>');
   }
 
+
+  /* ---- agents: team builder + live run + report ---- */
+  var agentPoll = null;
+
+  function modelOptions(sel){
+    var ms = Hub.orchestrator.freeModels();
+    var out = '<option value="">— اختار موديل —</option>';
+    ms.forEach(function(m){
+      var v = m.provider + '|' + m.id;
+      var on = sel && sel.provider === m.provider && sel.id === m.id;
+      out += '<option value="' + esc(v) + '"' + (on ? ' selected' : '') + '>' + esc(m.name) + ' · ' + esc(m.provider) + '</option>';
+    });
+    return out;
+  }
+
+  function renderTeam(){
+    var t = Hub.orchestrator.team();
+    var ms = Hub.orchestrator.freeModels();
+    $('agentstate').textContent = ms.length
+      ? ('موديلات مجانية متاحة: ' + ms.length + ' · الفريق: ' + t.agents.length + ' وكيل · سقف ' + t.caps.maxRequests + ' طلب للمهمة')
+      : 'مفيش موديل مجاني متاح: محتاج مفتاح محفوظ في تبويب المفاتيح.';
+    $('teamlist').innerHTML = t.agents.map(function(a){
+      return '<div class="acard" data-agent="' + esc(a.id) + '">' +
+        '<div class="hd"><div><div style="font-weight:700;font-size:13.5px">' + esc(a.name) + '</div>' +
+        '<div class="rl" dir="ltr">' + esc(a.role) + '</div></div>' +
+        '<button class="btn small danger" data-aremove="' + esc(a.id) + '">شيل</button></div>' +
+        '<label>الاسم<input data-afield="name" value="' + esc(a.name) + '"></label>' +
+        '<label>الدور<select data-afield="role">' +
+          ['manager','researcher','developer','reviewer','tester','worker'].map(function(r){
+            return '<option value="' + r + '"' + (a.role === r ? ' selected' : '') + '>' + r + '</option>';
+          }).join('') + '</select></label>' +
+        '<label>الموديل<select data-afield="model">' + modelOptions(a.model) + '</select></label>' +
+        '<label>System prompt<textarea data-afield="prompt">' + esc(a.prompt) + '</textarea></label>' +
+        '<label>الصلاحيات (مفصولة بفاصلة)<input data-afield="perms" value="' + esc((a.perms || []).join(',')) + '" dir="ltr"></label>' +
+        '</div>';
+    }).join('');
+    var c = t.caps;
+    $('capreq').value = c.maxRequests;
+    $('captok').value = c.maxTokensPerAgent;
+    $('capround').value = c.maxRounds;
+    $('capagents').value = c.maxAgents;
+    $('captot').value = c.maxTokensTotal;
+    $('captimeout').value = Math.round(c.requestTimeoutMs / 1000);
+    $('capfail').value = c.maxConsecutiveFailures;
+  }
+
+  function usageTable(run){
+    var keys = Object.keys(run.usage.perAgent);
+    if(!keys.length) return '';
+    return '<div class="usage"><b>الوكيل</b><b>طلبات</b><b>~توكن</b>' +
+      keys.map(function(k){
+        var u = run.usage.perAgent[k];
+        return '<div>' + esc(u.name) + ' <span class="mono" dir="ltr" style="font-size:10px;color:var(--dim)">' + esc(u.model || '') + '</span></div>' +
+               '<div>' + u.requests + '</div><div>' + u.tokens + '</div>';
+      }).join('') + '</div>';
+  }
+
+  function renderRun(){
+    var run = Hub.orchestrator.current();
+    if(!run){ var past = Hub.orchestrator.runs(); if(past.length) run = past[0]; }
+    if(!run){ $('runtimeline').innerHTML = '<div class="note">مفيش مهمة شغالة. الفريق جاهز لما تكتب المهمة.</div>'; $('runreport').innerHTML = ''; return; }
+    var st = {running:'شغالة', done:'خلصت', stopped:'اتوقفت', failed:'فشلت'}[run.status] || run.status;
+    var CAPA = {requests:'عدد الطلبات', tokens:'سقف التوكن', rounds:'جولات المراجعة', failures:'الفشل المتتالي', manual:'وقف يدوي', timeout:'وقت الطلب'};
+    var banner = run.stopReason
+      ? '<div class="warn"><b>اتوقفت:</b> ' + esc(CAPA[run.stopReason.kind] || run.stopReason.kind) + ' — ' + esc(run.stopReason.detail) + '</div>'
+      : '';
+    $('runtimeline').innerHTML = banner +
+      '<div class="note"><b>الحالة:</b> ' + esc(st) + ' · ' + run.usage.requests + '/' + run.caps.maxRequests + ' طلب · ~' +
+      run.usage.tokens + ' توكن · ' + run.models + ' موديل مختلف' +
+      (run.review ? (' · المراجعة: ' + (run.review.accepted ? 'مقبولة بمعايير' : 'اعتراضات')) : '') + '</div>' +
+      usageTable(run) +
+      '<div class="tl">' + run.steps.slice(-60).map(function(x){
+        return '<div class="tli ' + esc(x.kind) + '"><span class="who">' + esc(x.agent) + '</span> ' +
+          '<span class="kind">' + esc(x.kind) + (x.model ? ' · ' + esc(x.model) : '') + '</span><br>' + esc(x.text) + '</div>';
+      }).join('') + '</div>';
+    var r = run.report;
+    if(!r){ $('runreport').innerHTML = ''; }
+    else {
+      $('runreport').innerHTML = '<div class="msec">التقرير النهائي</div><div class="rep">' +
+        (r.partial ? '<div class="warn">تقرير ناقص: المهمة اتوقفت بسبب ' + esc(r.stopLabel || 'حد') + '. اللي تحت مش إجابة كاملة.</div>' : '') +
+        '<div class="note">' + esc(r.summary) + '</div>' +
+        (r.contributions && r.contributions.length ? '<h4>مساهمة كل وكيل</h4><ul>' + r.contributions.map(function(c){
+          return '<li><b>' + esc(c.agent || '') + '</b>' + (c.point ? ': ' + esc(c.point) : (c.text ? ': ' + esc(String(c.text).slice(0, 400)) : '')) + '</li>';
+        }).join('') + '</ul>' : '') +
+        (r.disagreements && r.disagreements.length ? '<h4>الخلافات</h4><ul>' + r.disagreements.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+        (r.assumptions && r.assumptions.length ? '<h4>الافتراضات</h4><ul>' + r.assumptions.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+        (r.unverified && r.unverified.length ? '<h4>ما لم يتم التحقق منه</h4><ul>' + r.unverified.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+        (r.sources && r.sources.length ? '<h4>مصادر</h4><ul>' + r.sources.map(function(x){ return '<li dir="auto">' + esc(typeof x === 'string' ? x : JSON.stringify(x)) + '</li>'; }).join('') + '</ul>'
+          : '<div class="note">مفيش بحث ويب في النسخة دي، فالتقرير مش بيدّعي مصادر.</div>') +
+        (run.review && run.review.perCriterion ? '<h4>المعايير وحكم المراجع</h4><ul>' + run.review.perCriterion.map(function(c){
+          return '<li><b>' + esc(c.verdict) + '</b> — ' + esc(c.criterion) + (c.evidence ? ' <span style="color:var(--dim)">(' + esc(c.evidence) + ')</span>' : '') + '</li>';
+        }).join('') + '</ul>' : '<div class="note">مفيش مراجعة بمعايير، فالنتيجة مش متحققة.</div>') +
+        '</div>';
+    }
+    var hist = Hub.orchestrator.runs().filter(function(x){ return x.id !== run.id; }).slice(0, 6);
+    $('runhistory').innerHTML = hist.length ? hist.map(function(x){
+      return '<div class="srcrow"><b>' + esc(String(x.task).slice(0, 60)) + '</b> <span class="tag">' + esc(x.status) + '</span>' +
+        '<div class="u">' + new Date(x.at).toLocaleString('ar-EG') + ' · ' + x.usage.requests + ' طلب · ~' + x.usage.tokens + ' توكن</div></div>';
+    }).join('') : '<div class="note">مفيش مهام سابقة.</div>';
+  }
+
+  function renderAgents(){
+    renderTeam();
+    renderRun();
+    if(agentPoll){ clearTimeout(agentPoll); agentPoll = null; }
+    var run = Hub.orchestrator.current();
+    if(run && run.status === 'running'){
+      agentPoll = setTimeout(function(){
+        if(view === 'agents') renderAgents();
+      }, 1200);
+    }
+  }
 
   /* ---- modules: registry v2 UI ---- */
   var modF = {q:'', kind:'', status:''};
@@ -2238,6 +2894,55 @@ Hub.ui = (function(){
     $('modelchip').onclick = function(){ setView('models'); };
     Array.prototype.forEach.call(document.querySelectorAll('#tabbar button'), function(b){
       b.onclick = function(){ setView(b.getAttribute('data-view')); };
+    });
+    $('addagent').onclick = function(){ Hub.orchestrator.addAgent(); renderAgents(); };
+    $('resetteam').onclick = function(){
+      if(!confirm('هيرجع الفريق الافتراضي (مدير، باحث، مطور، مراجع، مختبر)؟')) return;
+      Hub.orchestrator.resetTeam(); renderAgents();
+    };
+    $('runteam').onclick = function(){
+      var res = Hub.orchestrator.start($('agenttask').value);
+      U.toast((res.ok ? '✓ ' : '✕ ') + (res.ok ? 'الفريق بدأ' : res.msg));
+      renderAgents();
+    };
+    $('stopteam').onclick = function(){
+      var res = Hub.orchestrator.stop();
+      U.toast((res.ok ? '✓ ' : '✕ ') + res.msg);
+      renderAgents();
+    };
+    ['capreq','captok','capround','capagents','captot','captimeout','capfail'].forEach(function(id){
+      $(id).onchange = function(){
+        Hub.orchestrator.setCaps({maxRequests:$('capreq').value, maxTokensPerAgent:$('captok').value,
+                                  maxRounds:$('capround').value, maxAgents:$('capagents').value,
+                                  maxTokensTotal:$('captot').value,
+                                  requestTimeoutMs:Number($('captimeout').value) * 1000,
+                                  maxConsecutiveFailures:$('capfail').value});
+        renderAgents();
+      };
+    });
+    $('teamlist').addEventListener('change', function(e){
+      var el = e.target, card = el.closest ? el.closest('[data-agent]') : null;
+      if(!card || !el.getAttribute('data-afield')) return;
+      var id = card.getAttribute('data-agent'), f = el.getAttribute('data-afield'), patch = {};
+      if(f === 'model'){
+        if(!el.value){ return; }
+        var parts = el.value.split('|');
+        var m = Hub.catalog.byId(parts[0], parts[1]);
+        patch.model = {provider:parts[0], id:parts[1], name: m ? m.name : parts[1]};
+      } else if(f === 'perms'){
+        patch.perms = el.value.split(',').map(function(x){ return x.trim(); }).filter(Boolean);
+      } else {
+        patch[f] = el.value;
+      }
+      Hub.orchestrator.setAgent(id, patch);
+      renderAgents();
+    });
+    $('teamlist').addEventListener('click', function(e){
+      var b = e.target.closest ? e.target.closest('[data-aremove]') : null;
+      if(!b) return;
+      var r = Hub.orchestrator.removeAgent(b.getAttribute('data-aremove'));
+      if(!r.ok) U.toast('✕ ' + r.msg);
+      renderAgents();
     });
     $('modtabs').addEventListener('click', function(e){
       var b = e.target.closest ? e.target.closest('[data-mtab]') : null;
