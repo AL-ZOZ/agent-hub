@@ -1,0 +1,24 @@
+# OS clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# editors
+.vscode/
+.idea/
+*.swp
+
+# local test output (screenshots, harness scripts)
+/test/
+*.png
+
+# secrets — never commit a key
+.env
+.env.*
+*.key
+secrets.*
+
+# future tooling
+node_modules/
+dist/
+*.log
