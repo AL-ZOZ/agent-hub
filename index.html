@@ -108,6 +108,8 @@ p{margin:0 0 10px}
 .msg.bot{align-self:stretch;background:var(--panel);border:1px solid var(--line)}
 .msg.err{align-self:stretch;background:rgba(251,113,133,.1);border:1px solid rgba(251,113,133,.4);
   color:#fecdd3;font-size:12.5px}
+.msg.note{align-self:stretch;background:rgba(124,140,248,.07);border:1px dashed rgba(124,140,248,.35);
+  color:var(--dim);font-size:12px;padding:8px 10px;border-radius:10px}
 .msg .who{font-size:11px;color:var(--dim);margin-bottom:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .msg .body{direction:auto;unicode-bidi:plaintext}
 .msg .body p{margin:0 0 8px}
@@ -205,6 +207,7 @@ p{margin:0 0 10px}
       <div class="rule">
         <b>القاعدة:</b> OpenRouter بيتفلتر لايف: لازم اسم الموديل ينتهي بـ «<span class="mono">:free</span>» وسعر الدخل والخرج صفر.
         Gemini مالوش أسعار في الـAPI، فقايمته جاية من صفحة أسعار Google نفسها وبيتكتب جنبها تاريخ آخر تحقق.
+        وكل موديل Gemini هنا لازم يكون ردّ فعلاً على طلب حقيقي على مفتاحك؛ اللي بيرجع 404 أو 503 أو مش بيرد في الوقت بيتشال من القايمة.
         اللي مش متأكدين إنه مجاني مش بيظهر هنا ومش بيتنادى.
       </div>
       <div id="explorer"></div>
@@ -489,8 +492,14 @@ Hub.stream = (function(){
       if(!msg) msg = j.message || '';
     }catch(e){ msg = String(body||'').slice(0,240); }
     if(!msg) msg = String(body||'').slice(0,240);
-    var e = new Error('خطأ ' + status + ' من المزوّد: ' + msg);
+    var unavailable = status === 404 ||
+      /no longer available|not found|does not exist|not supported|is not available|not available/i.test(msg);
+    var e = new Error(unavailable
+      ? 'الموديل ده مش متاح على مفتاحك دلوقتي. رد المزوّد: ' + msg
+      : 'خطأ ' + status + ' من المزوّد: ' + msg);
     e.status = status;
+    e.modelUnavailable = !!unavailable;
+    e.providerMsg = msg;
     return e;
   }
   return {sse:sse, apiError:apiError};
@@ -503,13 +512,16 @@ Hub.catalog = (function(){
   var order = [];
 
   /* --- Gemini: free tier comes from ai.google.dev/gemini-api/docs/pricing (no pricing in the API) --- */
+  /* Every id here answered a real one-line request on a free key on 8 Dec 2026.
+     Removed the same day, with the reason Google gave:
+       gemini-2.5-flash-lite  404 "no longer available to new users"
+       gemini-3.6-flash       503 high demand, no answer
+       gemini-3.8-flash       no first byte in 14s
+       gemini-4-hydrogen      503 high demand, no answer
+     A listed model that fails is worse than a short list. */
   var GEMINI_FREE = [
-    {id:'gemini-4-hydrogen', name:'Gemini 4 Hydrogen', ctx:1000000, tags:['code','agentic']},
-    {id:'gemini-3.8-flash',  name:'Gemini 3.8 Flash',  ctx:null,    tags:['code','reasoning']},
-    {id:'gemini-3.6-flash',  name:'Gemini 3.6 Flash',  ctx:null,    tags:['fast']},
     {id:'gemini-3.5-flash-lite', name:'Gemini 3.5 Flash Lite', ctx:null, tags:['fast']},
-    {id:'gemini-3.1-flash-lite', name:'Gemini 3.1 Flash Lite', ctx:null, tags:['fast']},
-    {id:'gemini-2.5-flash-lite', name:'Gemini 2.5 Flash Lite', ctx:null, tags:['fast']}
+    {id:'gemini-3.1-flash-lite', name:'Gemini 3.1 Flash Lite', ctx:null, tags:['fast']}
   ];
   var gemini = {
     id:'gemini', label:'Gemini', needs:['key'], evidence:'pricing-page',
@@ -803,21 +815,47 @@ Hub.chatService = (function(){
       signal:state.ctrl ? state.ctrl.signal : undefined,
       onDelta:function(d){ bot.content += d; hooks.onDelta(bot); }
     };
-    return adapter.chat(payload).then(function(){
-      if(!bot.content.trim()) throw new Error('المزوّد خلّص من غير ما يرجّع أي نص. مفيش رد اتكتب.');
-      bot.done = true; Hub.chats.save(); hooks.onDone(chat, bot);
-      return {ok:true, model:m.id};
-    }, function(err){
-      var aborted = err && (err.name === 'AbortError');
-      if(!bot.content.trim()){
-        chat.messages = chat.messages.filter(function(x){ return x !== bot; });
-      } else { bot.done = true; }
-      var msg = aborted ? 'وقفت الرد بنفسي.' : (err && err.message ? err.message : String(err));
-      chat.messages.push({role:'error', content:msg, ts:Hub.util.now()});
-      Hub.chats.save();
-      hooks.onError(msg, chat);
-      return {error:msg};
-    }).then(function(r){
+    var tried = [m.id];
+    function nextFreeModel(){
+      var pool = Hub.catalog.list().filter(function(x){
+        return x.provider === m.provider && tried.indexOf(x.id) < 0;
+      });
+      if(!pool.length) return null;
+      for(var i=0;i<pool.length;i++){ if(pool[i].tags.indexOf('fast') >= 0) return pool[i]; }
+      return pool[0];
+    }
+    function attempt(){
+      return adapter.chat(payload).then(function(){
+        if(!bot.content.trim()) throw new Error('المزوّد خلّص من غير ما يرجّع أي نص. مفيش رد اتكتب.');
+        bot.done = true; Hub.chats.save(); hooks.onDone(chat, bot);
+        return {ok:true, model:payload.model};
+      }, function(err){
+        var aborted = err && (err.name === 'AbortError');
+        if(!aborted && err && err.modelUnavailable && tried.length < 3){
+          var next = nextFreeModel();
+          if(next){
+            tried.push(next.id);
+            chat.messages.push({role:'note', ts:Hub.util.now(),
+              content:'الموديل «' + (bot.modelName || payload.model) + '» مش متاح على مفتاحك، فجرّبت «' +
+                next.name + '» بدله.'});
+            bot.content = ''; bot.done = false;
+            bot.model = next.id; bot.modelName = next.name;
+            payload.model = next.id;
+            hooks.onStart(chat, bot);
+            return attempt();
+          }
+        }
+        if(!bot.content.trim()){
+          chat.messages = chat.messages.filter(function(x){ return x !== bot; });
+        } else { bot.done = true; }
+        var msg = aborted ? 'وقفت الرد بنفسي.' : (err && err.message ? err.message : String(err));
+        chat.messages.push({role:'error', content:msg, ts:Hub.util.now()});
+        Hub.chats.save();
+        hooks.onError(msg, chat);
+        return {error:msg};
+      });
+    }
+    return attempt().then(function(r){
       state.busy = false; state.ctrl = null;
       hooks.onEnd(chat);
       return r;
@@ -895,6 +933,9 @@ Hub.ui = (function(){
   function msgHTML(m){
     if(m.role === 'user'){
       return '<div class="msg user"><div class="body">' + md.render(m.content) + '</div></div>';
+    }
+    if(m.role === 'note'){
+      return '<div class="msg note"><div class="body">' + esc(m.content) + '</div></div>';
     }
     if(m.role === 'error'){
       return '<div class="msg err"><div class="who">خطأ — مفيش إجابة اتولدت</div>' +
@@ -980,7 +1021,7 @@ Hub.ui = (function(){
       html += '<h2>' + esc(Hub.keys.META[p].label) + '</h2>';
       html += '<div class="note" style="margin:-4px 0 8px">' +
         (p === 'openrouter' ? 'مقروءة لايف من openrouter.ai/api/v1/models ومفلترة على :free وسعر صفر.'
-         : p === 'gemini' ? 'مقروءة من صفحة أسعار Google — الـAPI مبينشرش أسعار، فالتاريخ مكتوب.'
+         : p === 'gemini' ? 'مقروءة من صفحة أسعار Google — الـAPI مبينشرش أسعار، ومحصورة في اللي ردّ على طلب حقيقي (فحص 8 ديسمبر 2026).'
          : 'موديلات السيرفر اللي انت شغّله. مفيش تسعير هنا لأنه على جهازك.') + '</div>';
       html += '<div class="mlist">' + list.map(function(m){
         var on = sel.mode === 'fixed' && sel.provider === m.provider && sel.model === m.id;
