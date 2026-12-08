@@ -1,0 +1,1330 @@
+{
+  "schema": 2,
+  "registryVersion": "2.0.0",
+  "updated": "2026-12-08",
+  "appCompat": "0.1.x",
+  "note": "السجل ده بيعرّف إيه الموجود بس. مفيش كود خارجي بيتنفّذ جوه التطبيق، ومجرد وجود موديول هنا مش تثبيت ولا تشغيل.",
+  "sources": [
+    {
+      "id": "bundled",
+      "name": "سجل التطبيق",
+      "url": "https://raw.githubusercontent.com/AL-ZOZ/agent-hub/main/registry.json",
+      "kind": "bundled",
+      "trusted": true,
+      "note": "الملف اللي بيتقرا مع التطبيق."
+    }
+  ],
+  "adapters": [
+    {
+      "id": "native-in-app",
+      "labelAr": "كود جوه التطبيق",
+      "available": true,
+      "requires": "مفيش",
+      "note": "الموديول جزء من كود التطبيق نفسه. السجل بيعرّفه ويديره، والكود موجود بالفعل في الملف."
+    },
+    {
+      "id": "data-view",
+      "labelAr": "واجهة من بيانات السجل",
+      "available": true,
+      "requires": "بيانات في السجل بس",
+      "note": "التطبيق بيرسم مفاتيح وقيم أو ماركداون من بيانات الموديول. مفيش كود بيتنفّذ."
+    },
+    {
+      "id": "backend-service",
+      "labelAr": "خدمة على سيرفر",
+      "available": false,
+      "requires": "سيرفر + أسرار محفوظة على السيرفر",
+      "note": "محتاج backend وسيط. مفيش سيرفر في النسخة دي، ومش هنحط مفاتيح على عميل خارجي."
+    },
+    {
+      "id": "agent-runtime",
+      "labelAr": "محرّك وكلاء",
+      "available": false,
+      "requires": "queue + sandbox + حالة مشتركة + حدود تكلفة",
+      "note": "تشغيل وكيل محتاج runtime منفصل. مش مبني في النسخة دي."
+    },
+    {
+      "id": "skill-loader",
+      "labelAr": "محمّل مهارات",
+      "available": false,
+      "requires": "تحميل + تحقق توقيع + تشغيل معزول",
+      "note": "محمّل المهارات مش مبني. مفيش أي مهارة بتتحمّل أو بتتنفّذ."
+    },
+    {
+      "id": "mcp-stdio",
+      "labelAr": "سيرفر MCP",
+      "available": false,
+      "requires": "process runner + إدارة أدوات + صلاحيات لكل أداة",
+      "note": "MCP محتاج runtime بيشغّل عمليات ويدير أدوات. مش موجود، ومش هيتشغّل جوه المتصفح."
+    },
+    {
+      "id": "sandbox",
+      "labelAr": "sandbox معزول",
+      "available": false,
+      "requires": "Web Worker معزول + CSP صارم + جدار صلاحيات",
+      "note": "الـsandbox نفسه مش مبني. أي إضافة من بره مش هتشتغل قبل ما يتبني."
+    },
+    {
+      "id": "scheduler",
+      "labelAr": "مجدول مهام",
+      "available": false,
+      "requires": "cron/queue على سيرفر + تخزين نتائج",
+      "note": "الأتمتة المجدولة محتاجة سيرفر شغال 24 ساعة. مش موجود."
+    }
+  ],
+  "kinds": [
+    {
+      "id": "core",
+      "label": "Core Module",
+      "labelAr": "موديول أساسي",
+      "adapter": "native-in-app",
+      "untrusted": false,
+      "runtimeNote": "كود التطبيق نفسه. السجل بيوصفه ويديره."
+    },
+    {
+      "id": "builtin",
+      "label": "Built-in Module",
+      "labelAr": "موديول مدمج",
+      "adapter": "native-in-app",
+      "untrusted": false,
+      "runtimeNote": "جزء من التطبيق، مش محتاج تحميل."
+    },
+    {
+      "id": "integration",
+      "label": "External Integration",
+      "labelAr": "تكامل خارجي",
+      "adapter": "backend-service",
+      "untrusted": true,
+      "runtimeNote": "محتاج سيرفر وسيط. مش شغال في النسخة دي."
+    },
+    {
+      "id": "agent",
+      "label": "AI Agent",
+      "labelAr": "وكيل ذكي",
+      "adapter": "agent-runtime",
+      "untrusted": true,
+      "runtimeNote": "محتاج محرّك وكلاء. مش مبني."
+    },
+    {
+      "id": "agent-framework",
+      "label": "Agent Framework",
+      "labelAr": "إطار وكلاء",
+      "adapter": "agent-runtime",
+      "untrusted": true,
+      "runtimeNote": "تشغيل الوكلاء محتاج queue + sandbox. مش موجود."
+    },
+    {
+      "id": "skill",
+      "label": "Skill",
+      "labelAr": "مهارة",
+      "adapter": "skill-loader",
+      "untrusted": true,
+      "runtimeNote": "محتاج محمّل مهارات. مش مبني."
+    },
+    {
+      "id": "mcp",
+      "label": "MCP Server",
+      "labelAr": "سيرفر MCP",
+      "adapter": "mcp-stdio",
+      "untrusted": true,
+      "runtimeNote": "MCP محتاج runtime خارجي. مش موجود."
+    },
+    {
+      "id": "tool",
+      "label": "Tool",
+      "labelAr": "أداة",
+      "adapter": "backend-service",
+      "untrusted": true,
+      "runtimeNote": "الأدوات اللي بتحتاج شبكة أو مفاتيح محتاجة سيرفر وسيط."
+    },
+    {
+      "id": "api-connector",
+      "label": "API Connector",
+      "labelAr": "موصّل API",
+      "adapter": "backend-service",
+      "untrusted": true,
+      "runtimeNote": "OAuth وأسرار الموصّل محتاجة backend."
+    },
+    {
+      "id": "community",
+      "label": "Community Plugin",
+      "labelAr": "إضافة مجتمع",
+      "adapter": "sandbox",
+      "untrusted": true,
+      "runtimeNote": "أي إضافة من بره لازم تشتغل في sandbox معزول. مش مبني."
+    },
+    {
+      "id": "automation",
+      "label": "Automation Package",
+      "labelAr": "حزمة أتمتة",
+      "adapter": "scheduler",
+      "untrusted": true,
+      "runtimeNote": "محتاجة مجدول شغال على سيرفر. مش موجود."
+    }
+  ],
+  "sections": [
+    {
+      "id": "core",
+      "labelAr": "أساسيات التطبيق",
+      "order": 1
+    },
+    {
+      "id": "tools",
+      "labelAr": "أدوات مساعدة",
+      "order": 2
+    },
+    {
+      "id": "data",
+      "labelAr": "بيانات وذاكرة",
+      "order": 3
+    },
+    {
+      "id": "agents",
+      "labelAr": "وكلاء وأتمتة",
+      "order": 4
+    },
+    {
+      "id": "connect",
+      "labelAr": "تكاملات خارجية",
+      "order": 5
+    }
+  ],
+  "modules": [
+    {
+      "category": "core",
+      "section": "core",
+      "author": "Ultimate AI Hub",
+      "license": "MIT (كود التطبيق)",
+      "requirements": [
+        "مفتاح واحد على الأقل لمزوّد"
+      ],
+      "dependencies": [],
+      "install": {
+        "method": "مدمج في التطبيق",
+        "steps": "مفيش خطوات."
+      },
+      "permissions": [
+        "network:provider",
+        "chats:local"
+      ],
+      "config": [
+        {
+          "key": "maxTokens",
+          "label": "أقصى طول للرد",
+          "type": "number",
+          "default": 2048,
+          "help": "حد أعلى لتوكنز الرد."
+        }
+      ],
+      "updateSource": "https://raw.githubusercontent.com/AL-ZOZ/agent-hub/main/registry.json",
+      "compat": "0.1.x",
+      "cost": {
+        "tier": "free",
+        "amount": "$0",
+        "note": "مفيش خدمة مدفوعة."
+      },
+      "security": {
+        "trusted": true,
+        "sandbox": false,
+        "signed": false,
+        "notes": "كود التطبيق نفسه."
+      },
+      "id": "chat-core",
+      "name": "المحادثة",
+      "kind": "core",
+      "status": "installed",
+      "description": "شاشة المحادثة نفسها: إرسال، streaming، عرض كود، ونسخ الرد.",
+      "run": {
+        "adapter": "native-in-app",
+        "available": true,
+        "how": "شغال من كود التطبيق.",
+        "reason": ""
+      },
+      "source": "https://github.com/AL-ZOZ/agent-hub/blob/main/index.html",
+      "docs": "https://github.com/AL-ZOZ/agent-hub/blob/main/ARCHITECTURE.md",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-08",
+          "notes": "إرسال + streaming + كود + نسخ.",
+          "integrity": {
+            "algo": "sha256",
+            "value": "2bcad5de54678949c73a8eb38459c68549cbc724879ea6e2914d978439e5c738"
+          }
+        }
+      ],
+      "latest": "1.0.0"
+    },
+    {
+      "category": "core",
+      "section": "core",
+      "author": "Ultimate AI Hub",
+      "license": "MIT (كود التطبيق)",
+      "requirements": [
+        "مفتاح واحد على الأقل"
+      ],
+      "dependencies": [
+        {
+          "id": "key-manager",
+          "version": ">=1.0.0"
+        }
+      ],
+      "install": {
+        "method": "مدمج في التطبيق",
+        "steps": "مفيش خطوات."
+      },
+      "permissions": [
+        "network:provider",
+        "keys:read-metadata"
+      ],
+      "config": [],
+      "updateSource": "https://raw.githubusercontent.com/AL-ZOZ/agent-hub/main/registry.json",
+      "compat": "0.1.x",
+      "cost": {
+        "tier": "free",
+        "amount": "$0",
+        "note": "مفيش خدمة مدفوعة."
+      },
+      "security": {
+        "trusted": true,
+        "sandbox": false,
+        "signed": false,
+        "notes": "كود التطبيق نفسه."
+      },
+      "id": "model-explorer",
+      "name": "مستكشف الموديلات",
+      "kind": "core",
+      "status": "installed",
+      "description": "بيقرا الموديلات المتاحة من المزوّدين، وبيوري أي موديل مجاني بأي دليل، ومش بيفترض إن موديل مجاني.",
+      "source": "https://github.com/AL-ZOZ/agent-hub/blob/main/index.html",
+      "docs": "https://github.com/AL-ZOZ/agent-hub/blob/main/ARCHITECTURE.md",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-08",
+          "notes": "قراءة لايف من OpenRouter + كتالوج Gemini متحقق منه.",
+          "integrity": {
+            "algo": "sha256",
+            "value": "f9881d9e253bef9b499d1ee995d10824fca42e69198ae037a4bb9dc8c2ebd2e6"
+          }
+        }
+      ],
+      "run": {
+        "adapter": "native-in-app",
+        "available": true,
+        "how": "شغال جوه التطبيق.",
+        "reason": ""
+      },
+      "latest": "1.0.0"
+    },
+    {
+      "category": "core",
+      "section": "core",
+      "author": "Ultimate AI Hub",
+      "license": "MIT (كود التطبيق)",
+      "requirements": [],
+      "dependencies": [
+        {
+          "id": "model-explorer",
+          "version": ">=1.0.0"
+        }
+      ],
+      "install": {
+        "method": "مدمج في التطبيق",
+        "steps": "مفيش خطوات."
+      },
+      "permissions": [
+        "chats:local"
+      ],
+      "config": [
+        {
+          "key": "mode",
+          "label": "وضع الاختيار",
+          "type": "select",
+          "options": [
+            "auto",
+            "code",
+            "reasoning",
+            "cheap"
+          ],
+          "default": "auto"
+        }
+      ],
+      "updateSource": "https://raw.githubusercontent.com/AL-ZOZ/agent-hub/main/registry.json",
+      "compat": "0.1.x",
+      "cost": {
+        "tier": "free",
+        "amount": "$0",
+        "note": "مفيش خدمة مدفوعة."
+      },
+      "security": {
+        "trusted": true,
+        "sandbox": false,
+        "signed": false,
+        "notes": "كود التطبيق نفسه."
+      },
+      "id": "smart-router",
+      "name": "الموجّه الذكي",
+      "kind": "core",
+      "status": "installed",
+      "description": "بيختار الموديل حسب نوع السؤال، وبيوري سبب الاختيار، وبيحترم إن الموديل لازم يكون مجاني ومتحقق منه.",
+      "source": "https://github.com/AL-ZOZ/agent-hub/blob/main/index.html",
+      "docs": "https://github.com/AL-ZOZ/agent-hub/blob/main/ARCHITECTURE.md",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-08",
+          "notes": "تصنيف + سبب ظاهر.",
+          "integrity": {
+            "algo": "sha256",
+            "value": "cf743e72854241a13b93b22d891593600f1b0295786952460db6b5b4f03a483b"
+          }
+        }
+      ],
+      "run": {
+        "adapter": "native-in-app",
+        "available": true,
+        "how": "شغال جوه التطبيق.",
+        "reason": ""
+      },
+      "latest": "1.0.0"
+    },
+    {
+      "category": "core",
+      "section": "core",
+      "author": "Ultimate AI Hub",
+      "license": "MIT (كود التطبيق)",
+      "requirements": [],
+      "dependencies": [],
+      "install": {
+        "method": "مدمج في التطبيق",
+        "steps": "مفيش خطوات."
+      },
+      "permissions": [
+        "keys:local-store"
+      ],
+      "config": [
+        {
+          "key": "warnPlain",
+          "label": "تنبيه التخزين العادي",
+          "type": "boolean",
+          "default": true
+        }
+      ],
+      "updateSource": "https://raw.githubusercontent.com/AL-ZOZ/agent-hub/main/registry.json",
+      "compat": "0.1.x",
+      "cost": {
+        "tier": "free",
+        "amount": "$0",
+        "note": "مفيش خدمة مدفوعة."
+      },
+      "security": {
+        "trusted": true,
+        "sandbox": false,
+        "signed": false,
+        "notes": "كود التطبيق نفسه."
+      },
+      "id": "key-manager",
+      "name": "مدير المفاتيح",
+      "kind": "core",
+      "status": "installed",
+      "description": "بيحفظ مفاتيح المزوّدين على الجهاز بس، ومبيكتبهاش في أي رسالة أو ملف، وبيوري حالة كل مفتاح.",
+      "source": "https://github.com/AL-ZOZ/agent-hub/blob/main/index.html",
+      "docs": "https://github.com/AL-ZOZ/agent-hub/blob/main/ARCHITECTURE.md",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-08",
+          "notes": "تخزين محلي + اختبار مفتاح.",
+          "integrity": {
+            "algo": "sha256",
+            "value": "720c5bb70de3bb06538126ee04b7c602597ded17c808b3a45b63e5d49a4730e6"
+          }
+        }
+      ],
+      "run": {
+        "adapter": "native-in-app",
+        "available": true,
+        "how": "شغال جوه التطبيق.",
+        "reason": ""
+      },
+      "latest": "1.0.0"
+    },
+    {
+      "category": "core",
+      "section": "core",
+      "author": "Ultimate AI Hub",
+      "license": "MIT (كود التطبيق)",
+      "requirements": [],
+      "dependencies": [
+        {
+          "id": "key-manager",
+          "version": ">=1.0.0"
+        }
+      ],
+      "install": {
+        "method": "مدمج في التطبيق",
+        "steps": "مفيش خطوات."
+      },
+      "permissions": [
+        "registry:read",
+        "registry:state"
+      ],
+      "config": [],
+      "updateSource": "https://raw.githubusercontent.com/AL-ZOZ/agent-hub/main/registry.json",
+      "compat": "0.1.x",
+      "cost": {
+        "tier": "free",
+        "amount": "$0",
+        "note": "مفيش خدمة مدفوعة."
+      },
+      "security": {
+        "trusted": true,
+        "sandbox": false,
+        "signed": false,
+        "notes": "كود التطبيق نفسه."
+      },
+      "id": "module-manager",
+      "name": "مدير الموديولات",
+      "kind": "core",
+      "status": "installed",
+      "description": "تثبيت/إزالة/تفعيل/تعطيل/تحديث/رجوع، فحص سلامة قبل التثبيت، ومنع إزالة موديول حد بيعتمد عليه.",
+      "source": "https://github.com/AL-ZOZ/agent-hub/blob/main/index.html",
+      "docs": "https://github.com/AL-ZOZ/agent-hub/blob/main/ARCHITECTURE.md",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-08",
+          "notes": "إدارة كاملة + سجل نشاط.",
+          "integrity": {
+            "algo": "sha256",
+            "value": "440fe874bfa55c84bd04f404b2920f656aeee7a9646b3d617f86bcea8e819a88"
+          }
+        },
+        {
+          "version": "1.1.0",
+          "date": "2026-12-08",
+          "notes": "استيراد مصادر، تعارضات، تعطيل طوارئ.",
+          "integrity": {
+            "algo": "sha256",
+            "value": "6a5d6d210d38fcce0ff01eae2b0c768ab5bd399a48f83ccdf3aa962c7d9ad41a"
+          }
+        }
+      ],
+      "run": {
+        "adapter": "native-in-app",
+        "available": true,
+        "how": "شغال جوه التطبيق.",
+        "reason": ""
+      },
+      "latest": "1.1.0"
+    },
+    {
+      "category": "builtin",
+      "section": "core",
+      "author": "Ultimate AI Hub",
+      "license": "MIT (كود التطبيق)",
+      "requirements": [],
+      "dependencies": [],
+      "install": {
+        "method": "مدمج في التطبيق",
+        "steps": "مفيش خطوات."
+      },
+      "permissions": [
+        "chats:local"
+      ],
+      "config": [],
+      "updateSource": "https://raw.githubusercontent.com/AL-ZOZ/agent-hub/main/registry.json",
+      "compat": "0.1.x",
+      "cost": {
+        "tier": "free",
+        "amount": "$0",
+        "note": "مفيش خدمة مدفوعة."
+      },
+      "security": {
+        "trusted": true,
+        "sandbox": false,
+        "signed": false,
+        "notes": "كود التطبيق نفسه."
+      },
+      "id": "markdown-renderer",
+      "name": "عارض الماركداون",
+      "kind": "builtin",
+      "status": "installed",
+      "description": "بيرسم ردود الموديل: كود، قوايم، عناوين، ونسخ الكود.",
+      "run": {
+        "adapter": "native-in-app",
+        "available": true,
+        "how": "شغال من كود التطبيق.",
+        "reason": ""
+      },
+      "source": "https://github.com/AL-ZOZ/agent-hub/blob/main/index.html",
+      "docs": "https://github.com/AL-ZOZ/agent-hub/blob/main/ARCHITECTURE.md",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-08",
+          "notes": "ماركداون آمن بدون HTML.",
+          "integrity": {
+            "algo": "sha256",
+            "value": "5a1f636c5434bb50635eb8eea2273372ab610ae06c759e8b038b6afff9891550"
+          }
+        }
+      ],
+      "latest": "1.0.0"
+    },
+    {
+      "category": "builtin",
+      "section": "data",
+      "author": "Ultimate AI Hub",
+      "license": "MIT (كود التطبيق)",
+      "requirements": [],
+      "dependencies": [],
+      "install": {
+        "method": "مدمج في التطبيق",
+        "steps": "مفيش خطوات."
+      },
+      "permissions": [
+        "chats:local"
+      ],
+      "config": [],
+      "updateSource": "https://raw.githubusercontent.com/AL-ZOZ/agent-hub/main/registry.json",
+      "compat": "0.1.x",
+      "cost": {
+        "tier": "free",
+        "amount": "$0",
+        "note": "مفيش خدمة مدفوعة."
+      },
+      "security": {
+        "trusted": true,
+        "sandbox": false,
+        "signed": false,
+        "notes": "كود التطبيق نفسه."
+      },
+      "id": "local-chat-store",
+      "name": "مخزن المحادثات",
+      "kind": "builtin",
+      "status": "installed",
+      "description": "بيحفظ المحادثات على الجهاز (localStorage) ويرجعها بعد ما تقفل التطبيق.",
+      "source": "https://github.com/AL-ZOZ/agent-hub/blob/main/index.html",
+      "docs": "https://github.com/AL-ZOZ/agent-hub/blob/main/ARCHITECTURE.md",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-08",
+          "notes": "حفظ محلي بس، مفيش سيرفر.",
+          "integrity": {
+            "algo": "sha256",
+            "value": "175f4ee607684e2a98f674a3ebce082c1c109d40f216cd35a145451ec6817b06"
+          }
+        }
+      ],
+      "run": {
+        "adapter": "native-in-app",
+        "available": true,
+        "how": "شغال جوه التطبيق.",
+        "reason": ""
+      },
+      "latest": "1.0.0"
+    },
+    {
+      "category": "community",
+      "section": "tools",
+      "author": "اختبار السجل",
+      "license": "MIT",
+      "requirements": [
+        "مفيش — بيانات جوه registry.json بس"
+      ],
+      "dependencies": [],
+      "install": {
+        "method": "من داخل التطبيق",
+        "steps": "تبويب الموديولات ← تثبيت. مفيش ملف بيتحمّل ومفيش كود بيتنفّذ."
+      },
+      "permissions": [
+        "files:notes-local"
+      ],
+      "config": [
+        {
+          "key": "title",
+          "label": "عنوان الورقة",
+          "type": "text",
+          "default": "Demo Notes"
+        }
+      ],
+      "updateSource": "https://raw.githubusercontent.com/AL-ZOZ/agent-hub/main/registry.json",
+      "compat": "0.1.x",
+      "cost": {
+        "tier": "free",
+        "amount": "$0",
+        "note": "مفيش خدمة مدفوعة."
+      },
+      "security": {
+        "trusted": false,
+        "sandbox": true,
+        "signed": false,
+        "notes": "من مصدر غير موثوق: التثبيت محتاج موافقة صريحة، ومفيش كود بيتنفّذ أصلًا (واجهة بيانات بس)."
+      },
+      "id": "demo-notes",
+      "name": "Demo Notes (موديول تجريبي)",
+      "kind": "community",
+      "status": "planned",
+      "description": "موديول تجريبي اتضاف للسجل من غير أي تعديل في كود التطبيق. وظيفته يثبت إن السجل ديناميكي.",
+      "run": {
+        "adapter": "data-view",
+        "available": true,
+        "how": "واجهة بتتبني من بيانات السجل (مفاتيح وقيم). مفيش تنفيذ كود خارجي.",
+        "reason": ""
+      },
+      "source": "https://github.com/AL-ZOZ/agent-hub/blob/main/registry.json",
+      "docs": "https://github.com/AL-ZOZ/agent-hub/blob/main/ARCHITECTURE.md",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-08",
+          "notes": "أول نسخة: ورقة فيها سطرين.",
+          "integrity": {
+            "algo": "sha256",
+            "value": "b3282b15a68a2605626c6bbe6faccba05b1f9f7633fd5625deacfe54fc363b2b"
+          }
+        },
+        {
+          "version": "1.0.1",
+          "date": "2026-12-08",
+          "notes": "زودت سطر تالت، عشان أختبر التحديث والرجوع.",
+          "integrity": {
+            "algo": "sha256",
+            "value": "68c7acfd5ec745135af426317dce300db60d25f144c878a9ffcbf0fa7b264f0d"
+          }
+        }
+      ],
+      "ui": {
+        "type": "kv",
+        "title": "Demo Notes",
+        "items": [
+          {
+            "label": "المصدر",
+            "value": "registry.json بس"
+          },
+          {
+            "label": "كود التطبيق",
+            "value": "متغيّرش ولا سطر"
+          }
+        ]
+      },
+      "latest": "1.0.1"
+    },
+    {
+      "category": "tool",
+      "section": "tools",
+      "author": "Ultimate AI Hub",
+      "license": "غير محدد — لسه مش متوثّق",
+      "requirements": [
+        "سيرفر وسيط",
+        "مفتاح بحث (خطة مجانية محدودة)"
+      ],
+      "dependencies": [],
+      "install": {
+        "method": "محتاج backend",
+        "steps": "مش متاح دلوقتي."
+      },
+      "permissions": [
+        "network:search",
+        "keys:search"
+      ],
+      "config": [],
+      "updateSource": "https://raw.githubusercontent.com/AL-ZOZ/agent-hub/main/registry.json",
+      "compat": "0.1.x",
+      "cost": {
+        "tier": "free",
+        "amount": "$0 على خطة محدودة",
+        "note": "في خطط مجانية بمعدل محدود؛ الاستخدام الزيادة بفلوس."
+      },
+      "security": {
+        "trusted": false,
+        "sandbox": true,
+        "signed": false,
+        "notes": "لسه مش مبني ولا متحقق منه."
+      },
+      "id": "web-search-tool",
+      "name": "أداة بحث ويب",
+      "kind": "tool",
+      "status": "planned",
+      "description": "أداة بحث تعرّض للموديل نتايج حديثة بدل ما يجاوب من الذاكرة.",
+      "run": {
+        "adapter": "backend-service",
+        "available": false,
+        "reason": "محتاج سيرفر وسيط: مفتاح البحث مش هيتحط في المتصفح، والـCORS مش هيسمح بالنداء المباشر."
+      },
+      "source": "https://github.com/AL-ZOZ/agent-hub/blob/main/ROADMAP.md",
+      "docs": "https://github.com/AL-ZOZ/agent-hub/blob/main/ARCHITECTURE.md",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "date": "2026-12-08",
+          "notes": "تعريف فقط.",
+          "integrity": {
+            "algo": "sha256",
+            "value": "d6d97479349804f370a398f1b767198a5d356daa61f386cf300fd3abb7d9692a"
+          }
+        }
+      ],
+      "latest": "0.1.0"
+    },
+    {
+      "category": "integration",
+      "section": "connect",
+      "author": "Ultimate AI Hub",
+      "license": "MIT (كود التطبيق)",
+      "requirements": [
+        "GitHub OAuth App",
+        "سيرفر لتبديل الكود بتوكن"
+      ],
+      "dependencies": [
+        {
+          "id": "key-manager",
+          "version": ">=1.0.0"
+        }
+      ],
+      "install": {
+        "method": "محتاج OAuth + backend",
+        "steps": "مش متاح دلوقتي."
+      },
+      "permissions": [
+        "network:github",
+        "repo:read",
+        "repo:write"
+      ],
+      "config": [],
+      "updateSource": "https://raw.githubusercontent.com/AL-ZOZ/agent-hub/main/registry.json",
+      "compat": "0.1.x",
+      "cost": {
+        "tier": "free",
+        "amount": "$0",
+        "note": "مفيش خدمة مدفوعة."
+      },
+      "security": {
+        "trusted": false,
+        "sandbox": false,
+        "signed": false,
+        "notes": "محتاج مراجعة قبل التفعيل."
+      },
+      "id": "github-integration",
+      "name": "تكامل GitHub",
+      "kind": "integration",
+      "status": "planned",
+      "description": "قراءة المستودعات والملفات وإضافة كوميتات من داخل التطبيق.",
+      "run": {
+        "adapter": "backend-service",
+        "available": false,
+        "reason": "تبديل كود OAuth محتاج سر على سيرفر. مفيش سيرفر، ومش هنحط سر في المتصفح."
+      },
+      "source": "https://docs.github.com/en/apps/oauth-apps",
+      "docs": "https://github.com/AL-ZOZ/agent-hub/blob/main/ROADMAP.md",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "date": "2026-12-08",
+          "notes": "تعريف فقط.",
+          "integrity": {
+            "algo": "sha256",
+            "value": "e947f060d5a2e59fb0445a5d0db5d841516ed48bb0d449c19b5afa55207752de"
+          }
+        }
+      ],
+      "latest": "0.1.0"
+    },
+    {
+      "category": "integration",
+      "section": "data",
+      "author": "Ultimate AI Hub",
+      "license": "MIT (كود التطبيق)",
+      "requirements": [
+        "Postgres + pgvector",
+        "سيرفر API"
+      ],
+      "dependencies": [
+        {
+          "id": "chat-core",
+          "version": ">=1.0.0"
+        }
+      ],
+      "install": {
+        "method": "محتاج قاعدة بيانات",
+        "steps": "مش متاح دلوقتي."
+      },
+      "permissions": [
+        "chats:local",
+        "network:database"
+      ],
+      "config": [],
+      "updateSource": "https://raw.githubusercontent.com/AL-ZOZ/agent-hub/main/registry.json",
+      "compat": "0.1.x",
+      "cost": {
+        "tier": "free",
+        "amount": "$0 على الخطة المجانية",
+        "note": "Neon فيه خطة مجانية؛ الاستخدام الزيادة بفلوس."
+      },
+      "security": {
+        "trusted": false,
+        "sandbox": false,
+        "signed": false,
+        "notes": "بيانات المستخدم: محتاج مراجعة قبل التفعيل."
+      },
+      "id": "persistent-memory",
+      "name": "ذاكرة دائمة",
+      "kind": "integration",
+      "status": "planned",
+      "description": "حفظ المحادثات والملفات في قاعدة بيانات مع بحث تشابهي.",
+      "run": {
+        "adapter": "backend-service",
+        "available": false,
+        "reason": "محتاج backend وقاعدة بيانات؛ التطبيق دلوقتي بيحفظ في localStorage بس."
+      },
+      "source": "https://neon.tech",
+      "docs": "https://github.com/pgvector/pgvector",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "date": "2026-12-08",
+          "notes": "تعريف فقط.",
+          "integrity": {
+            "algo": "sha256",
+            "value": "35ae481f6986ad6c86cca4c0073fb870ab69457eb13dd8636ff3c168cd4dd79b"
+          }
+        }
+      ],
+      "latest": "0.1.0"
+    },
+    {
+      "category": "api-connector",
+      "section": "connect",
+      "author": "Ultimate AI Hub",
+      "license": "MIT (كود التطبيق)",
+      "requirements": [
+        "Slack App + OAuth",
+        "سيرفر لتخزين التوكن"
+      ],
+      "dependencies": [],
+      "install": {
+        "method": "محتاج OAuth + backend",
+        "steps": "مش متاح دلوقتي."
+      },
+      "permissions": [
+        "network:slack",
+        "messages:read",
+        "messages:write"
+      ],
+      "config": [],
+      "updateSource": "https://raw.githubusercontent.com/AL-ZOZ/agent-hub/main/registry.json",
+      "compat": "0.1.x",
+      "cost": {
+        "tier": "free",
+        "amount": "$0",
+        "note": "مفيش خدمة مدفوعة."
+      },
+      "security": {
+        "trusted": false,
+        "sandbox": false,
+        "signed": false,
+        "notes": "محتاج مراجعة قبل التفعيل."
+      },
+      "id": "slack-connector",
+      "name": "موصّل Slack",
+      "kind": "api-connector",
+      "status": "planned",
+      "description": "قراءة قنوات ورسائل Slack ورد عليها من التطبيق.",
+      "run": {
+        "adapter": "backend-service",
+        "available": false,
+        "reason": "توكن Slack سر، ومكانه سيرفر مش متصفح. مفيش سيرفر في النسخة دي."
+      },
+      "source": "https://api.slack.com/authentication/oauth-v2",
+      "docs": "https://github.com/AL-ZOZ/agent-hub/blob/main/ROADMAP.md",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "date": "2026-12-08",
+          "notes": "تعريف فقط.",
+          "integrity": {
+            "algo": "sha256",
+            "value": "f26cfdf100ae05b5d6fa7e74bd4b998299cdfadf336de25eeb8028d7e98a708e"
+          }
+        }
+      ],
+      "latest": "0.1.0"
+    },
+    {
+      "category": "mcp",
+      "section": "agents",
+      "author": "Ultimate AI Hub",
+      "license": "MIT (كود التطبيق)",
+      "requirements": [
+        "Process runner",
+        "إدارة صلاحيات لكل أداة",
+        "سجل نداءات"
+      ],
+      "dependencies": [
+        {
+          "id": "chat-core",
+          "version": ">=1.0.0"
+        }
+      ],
+      "install": {
+        "method": "محتاج runtime",
+        "steps": "مش متاح دلوقتي."
+      },
+      "permissions": [
+        "process:spawn",
+        "tools:invoke"
+      ],
+      "config": [],
+      "updateSource": "https://raw.githubusercontent.com/AL-ZOZ/agent-hub/main/registry.json",
+      "compat": "0.1.x",
+      "cost": {
+        "tier": "free",
+        "amount": "$0",
+        "note": "مفيش خدمة مدفوعة."
+      },
+      "security": {
+        "trusted": false,
+        "sandbox": true,
+        "signed": false,
+        "notes": "أدوات خارجية: كل أداة محتاجة صلاحية معلنة."
+      },
+      "id": "mcp-bridge",
+      "name": "جسر MCP",
+      "kind": "mcp",
+      "status": "planned",
+      "description": "ربط سيرفرات MCP عشان الموديل يستخدم أدواتها.",
+      "run": {
+        "adapter": "mcp-stdio",
+        "available": false,
+        "reason": "MCP محتاج runtime بيشغّل عمليات على الجهاز/سيرفر. المتصفح مش بيقدر، ومش هينفّذ كود جوه التطبيق."
+      },
+      "source": "https://modelcontextprotocol.io",
+      "docs": "https://github.com/AL-ZOZ/agent-hub/blob/main/ARCHITECTURE.md",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "date": "2026-12-08",
+          "notes": "تعريف فقط.",
+          "integrity": {
+            "algo": "sha256",
+            "value": "a44e12f7a338bb416ae91c4fdc5c502b9a30718f4123e55ec3ae3fba96323bf4"
+          }
+        }
+      ],
+      "latest": "0.1.0"
+    },
+    {
+      "category": "skill",
+      "section": "agents",
+      "author": "Ultimate AI Hub",
+      "license": "MIT (كود التطبيق)",
+      "requirements": [
+        "محمّل مهارات",
+        "تحقق توقيع/هاش",
+        "sandbox"
+      ],
+      "dependencies": [],
+      "install": {
+        "method": "محتاج runtime",
+        "steps": "مش متاح دلوقتي."
+      },
+      "permissions": [
+        "files:skills",
+        "process:spawn"
+      ],
+      "config": [],
+      "updateSource": "https://raw.githubusercontent.com/AL-ZOZ/agent-hub/main/registry.json",
+      "compat": "0.1.x",
+      "cost": {
+        "tier": "free",
+        "amount": "$0",
+        "note": "مفيش خدمة مدفوعة."
+      },
+      "security": {
+        "trusted": false,
+        "sandbox": true,
+        "signed": false,
+        "notes": "كود من بره: محتاج sandbox + تحقق."
+      },
+      "id": "skills-loader",
+      "name": "محمّل المهارات",
+      "kind": "skill",
+      "status": "planned",
+      "description": "تحميل مهارات (تعليمات + أدوات) وتحديثها، مع تحقق قبل التحميل.",
+      "run": {
+        "adapter": "skill-loader",
+        "available": false,
+        "reason": "محمّل المهارات مش مبني. مفيش مهارة بتتحمّل ولا بتتنفّذ في النسخة دي."
+      },
+      "source": "https://github.com/AL-ZOZ/agent-hub/blob/main/ROADMAP.md",
+      "docs": "https://github.com/AL-ZOZ/agent-hub/blob/main/ARCHITECTURE.md",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "date": "2026-12-08",
+          "notes": "تعريف فقط.",
+          "integrity": {
+            "algo": "sha256",
+            "value": "4877ccd9af4de761d227658e74a7a3d15ec870afd39253a3fad466351edefda8"
+          }
+        }
+      ],
+      "latest": "0.1.0"
+    },
+    {
+      "category": "agent",
+      "section": "agents",
+      "author": "Ultimate AI Hub",
+      "license": "MIT (كود التطبيق)",
+      "requirements": [
+        "محرّك وكلاء",
+        "أداة بحث",
+        "حد أقصى للخطوات والتكلفة"
+      ],
+      "dependencies": [
+        {
+          "id": "web-search-tool",
+          "version": ">=0.1.0"
+        },
+        {
+          "id": "chat-core",
+          "version": ">=1.0.0"
+        }
+      ],
+      "install": {
+        "method": "محتاج runtime",
+        "steps": "مش متاح دلوقتي."
+      },
+      "permissions": [
+        "network:provider",
+        "network:search",
+        "chats:local"
+      ],
+      "config": [],
+      "updateSource": "https://raw.githubusercontent.com/AL-ZOZ/agent-hub/main/registry.json",
+      "compat": "0.1.x",
+      "cost": {
+        "tier": "free",
+        "amount": "$0",
+        "note": "مفيش خدمة مدفوعة."
+      },
+      "security": {
+        "trusted": false,
+        "sandbox": true,
+        "signed": false,
+        "notes": "وكيل بياخد قرارات: محتاج سقف خطوات."
+      },
+      "id": "research-agent",
+      "name": "وكيل بحث",
+      "kind": "agent",
+      "status": "planned",
+      "description": "وكيل بيقسّم السؤال، يدوّر، ويجمّع إجابة بمصادر.",
+      "run": {
+        "adapter": "agent-runtime",
+        "available": false,
+        "reason": "محتاج محرّك وكلاء (خطوات، حالة، سقف تكلفة). مش مبني."
+      },
+      "source": "https://github.com/AL-ZOZ/agent-hub/blob/main/ROADMAP.md",
+      "docs": "https://github.com/AL-ZOZ/agent-hub/blob/main/ARCHITECTURE.md",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "date": "2026-12-08",
+          "notes": "تعريف فقط.",
+          "integrity": {
+            "algo": "sha256",
+            "value": "82e588460881388c8bd9e5508293766ec5bf22e7d56628b31443dd6bc1b550d8"
+          }
+        }
+      ],
+      "latest": "0.1.0"
+    },
+    {
+      "category": "agent-framework",
+      "section": "agents",
+      "author": "Ultimate AI Hub",
+      "license": "MIT (كود التطبيق)",
+      "requirements": [
+        "سيرفر 4GB",
+        "queue",
+        "sandbox",
+        "مراقبة تكلفة"
+      ],
+      "dependencies": [
+        {
+          "id": "mcp-bridge",
+          "version": ">=0.1.0"
+        }
+      ],
+      "install": {
+        "method": "محتاج سيرفر",
+        "steps": "مش متاح، ومحتاج خدمة مدفوعة."
+      },
+      "permissions": [
+        "process:spawn",
+        "network:provider",
+        "files:workspace"
+      ],
+      "config": [],
+      "updateSource": "https://raw.githubusercontent.com/AL-ZOZ/agent-hub/main/registry.json",
+      "compat": "0.1.x",
+      "cost": {
+        "tier": "paid",
+        "amount": "من $24/شهر",
+        "note": "سيرفر 4GB. متوقف افتراضيًا ومش هيتفعّل غير بموافقتك."
+      },
+      "security": {
+        "trusted": false,
+        "sandbox": true,
+        "signed": false,
+        "notes": "محتاج عزل كامل قبل أي تشغيل."
+      },
+      "id": "agent-factory",
+      "name": "مصنع الوكلاء",
+      "kind": "agent-framework",
+      "status": "disabled",
+      "description": "بناء وكلاء متعددين وتشغيلهم مع أدوات وذاكرة مشتركة.",
+      "run": {
+        "adapter": "agent-runtime",
+        "available": false,
+        "reason": "محتاج سيرفر وruntime. ومحتاج خدمة مدفوعة، فمتوقف افتراضيًا."
+      },
+      "source": "https://github.com/AL-ZOZ/agent-hub/blob/main/ROADMAP.md",
+      "docs": "https://github.com/AL-ZOZ/agent-hub/blob/main/ARCHITECTURE.md",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "date": "2026-12-08",
+          "notes": "تعريف فقط.",
+          "integrity": {
+            "algo": "sha256",
+            "value": "2bc5d3cfaa14662a4f35e47e185bfa3905965f44f4788219bfe13d6fd8f62dc9"
+          }
+        }
+      ],
+      "latest": "0.1.0"
+    },
+    {
+      "category": "community",
+      "section": "agents",
+      "author": "المجتمع",
+      "license": "حسب كل إضافة — لازم تتوثّق قبل التثبيت",
+      "requirements": [
+        "Sandbox معزول",
+        "مراجعة كود",
+        "توقيع/هاش لكل إصدار"
+      ],
+      "dependencies": [],
+      "install": {
+        "method": "محتاج sandbox",
+        "steps": "مش متاح دلوقتي."
+      },
+      "permissions": [
+        "sandbox:isolated"
+      ],
+      "config": [],
+      "updateSource": "https://raw.githubusercontent.com/AL-ZOZ/agent-hub/main/registry.json",
+      "compat": "0.1.x",
+      "cost": {
+        "tier": "free",
+        "amount": "$0",
+        "note": "مفيش خدمة مدفوعة."
+      },
+      "security": {
+        "trusted": false,
+        "sandbox": true,
+        "signed": false,
+        "notes": "كود مجتمع: معزول + صلاحيات + موافقة قبل التثبيت."
+      },
+      "id": "community-plugins",
+      "name": "Community Plugins",
+      "kind": "community",
+      "status": "planned",
+      "description": "إضافات من ناس تانية، بتشتغل معزولة وبصلاحيات معلنة.",
+      "run": {
+        "adapter": "sandbox",
+        "available": false,
+        "reason": "مفيش sandbox، ومش هيتنفّذ أي كود من بره جوه التطبيق."
+      },
+      "source": "https://github.com/AL-ZOZ/agent-hub",
+      "docs": "https://github.com/AL-ZOZ/agent-hub/blob/main/ARCHITECTURE.md",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "date": "2026-12-08",
+          "notes": "تعريف فقط.",
+          "integrity": {
+            "algo": "sha256",
+            "value": "09abb13d365a81ae907a93b3df467e81052f26b6d2d1b6eebaf9c359f016bfda"
+          }
+        }
+      ],
+      "latest": "0.1.0"
+    },
+    {
+      "category": "automation",
+      "section": "agents",
+      "author": "Ultimate AI Hub",
+      "license": "MIT (كود التطبيق)",
+      "requirements": [
+        "مجدول مهام",
+        "سيرفر شغال 24 ساعة"
+      ],
+      "dependencies": [
+        {
+          "id": "chat-core",
+          "version": ">=1.0.0"
+        }
+      ],
+      "install": {
+        "method": "محتاج scheduler",
+        "steps": "مش متاح دلوقتي."
+      },
+      "permissions": [
+        "chats:read",
+        "network:notify"
+      ],
+      "config": [],
+      "updateSource": "https://raw.githubusercontent.com/AL-ZOZ/agent-hub/main/registry.json",
+      "compat": "0.1.x",
+      "cost": {
+        "tier": "free",
+        "amount": "$0",
+        "note": "مفيش خدمة مدفوعة."
+      },
+      "security": {
+        "trusted": false,
+        "sandbox": true,
+        "signed": false,
+        "notes": "بيقرا المحادثات: محتاج موافقة صريحة."
+      },
+      "id": "daily-digest",
+      "name": "ملخص يومي",
+      "kind": "automation",
+      "status": "planned",
+      "description": "ملخص يومي للمحادثات والمهام بيتبعت في وقت محدد.",
+      "run": {
+        "adapter": "scheduler",
+        "available": false,
+        "reason": "محتاج مجدول شغال على سيرفر. التطبيق ملف ثابت مش بيشتغل في الخلفية."
+      },
+      "source": "https://github.com/AL-ZOZ/agent-hub/blob/main/ROADMAP.md",
+      "docs": "https://github.com/AL-ZOZ/agent-hub/blob/main/ARCHITECTURE.md",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "date": "2026-12-08",
+          "notes": "تعريف فقط.",
+          "integrity": {
+            "algo": "sha256",
+            "value": "fc4ffcf4dc3bf0d5e5ce29b7b17330f2721ec01553af7400e25beeef70f55bce"
+          }
+        }
+      ],
+      "latest": "0.1.0"
+    }
+  ]
+}
