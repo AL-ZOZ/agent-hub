@@ -84,3 +84,83 @@
 
 الـBackend بعدين هو اللي هيشيل: المفاتيح المشفّرة، الطوابير، تشغيل الوكلاء في containers، الذاكرة، والـschedules.
 التطبيق الحالي بيغطي كل حاجة ممكنة من غير سيرفر، وبيقفل عند الخط اللي بيحتاج سيرفر.
+
+---
+
+## Dynamic Module Registry (schema 2)
+
+The registry is one data file, `registry.json`, read at runtime with `fetch`. It
+is independent of the UI: `Hub.registry` is the stable API, and the modules
+screen only draws what that API returns. Adding a module is an edit to the data
+file. Adding a new kind of extension is an edit to the `kinds` list plus, only
+when that kind needs to execute something, a new runtime adapter.
+
+### File shape
+
+```
+schema: 2
+registryVersion, updated, appCompat, note
+sources[]   {id, name, url, kind, trusted, note}       where definitions come from
+adapters[]  {id, labelAr, available, requires, note}    how a kind would run
+kinds[]     {id, label, labelAr, adapter, untrusted, runtimeNote}
+sections[]  {id, labelAr, order}                        grouping in the UI
+modules[]   manifest (below)
+```
+
+### Manifest
+
+`id, name, description, kind, category, section, author, license, status,
+requirements[], dependencies[{id, version}], install{method, steps},
+run{adapter, available, how, reason}, permissions[], config[{key, label, type,
+default, options}], source, docs, updateSource, compat, cost{tier, amount, note},
+security{trusted, sandbox, signed, notes}, versions[{version, date, notes,
+integrity{algo, value}}], latest`
+
+`integrity.value` is the SHA-256 of the canonical JSON of the manifest for that
+version (sorted keys, compact separators, UTF-8) with `versions`, `integrity`,
+`status` and `latest` removed and `version` added. Nothing installs if the hash
+does not match.
+
+### Lifecycle
+
+definition (in the file) -> registration (validated, optionally imported from an
+external source) -> installation (version pinned, hash verified, dependencies
+checked, compatibility checked, untrusted modules need explicit approval) ->
+enable/disable -> update (hash verified again; a failed update leaves the
+installed version untouched) -> rollback -> uninstall (refused while another
+installed module depends on it).
+
+A registered module never runs. `run.available` is `false` for every kind whose
+adapter does not exist yet, and the row shows the reason.
+
+### Runtime adapters
+
+`native-in-app` and `data-view` are the only two adapters that are available.
+The rest (`backend-service`, `agent-runtime`, `skill-loader`, `mcp-stdio`,
+`sandbox`, `scheduler`) are declared and unavailable: no MCP server, skill,
+agent, container or community plugin executes in this build, and none of them
+can read the user's keys.
+
+### Security model
+
+- integrity hash per version, checked before install, update and on demand
+- untrusted manifests need explicit approval before installation
+- permission declarations; a module that asks for keys, chats, files, identity,
+  processes, repos, messages or a sandbox needs explicit consent before enabling
+- paid modules start disabled, and enabling them needs a separate cost approval
+- emergency disable for everything that is not core
+- activity log on the device (install, update, rollback, enable, disable,
+  integrity failures, imports)
+
+### Sources
+
+`importSource(url)` fetches another registry, validates every manifest, and
+registers the definitions locally. Importing registers definitions only: nothing
+is installed and nothing executes. Imported manifests get their hash computed at
+import time, which proves the definition did not change after import, not that
+its author is trustworthy. That distinction is shown in the UI.
+
+### Not built
+
+External discovery beyond a URL you paste, signing, a real sandbox, and every
+runtime adapter except the two in-app ones.
