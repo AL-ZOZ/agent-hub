@@ -1,0 +1,1245 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Ultimate AI Hub - prototype: chat with free models using your own key, no server.">
+<title>Ultimate AI Hub</title>
+<style>
+:root{
+  --bg:#0a0e14; --panel:#111925; --panel2:#18222f; --line:#243040;
+  --txt:#e9eff7; --dim:#93a2b6; --accent:#2dd4bf; --accent2:#7c8cf8;
+  --danger:#fb7185; --warn:#fbbf24; --ok:#34d399;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{background:var(--bg);color:var(--txt);overflow-x:hidden;
+  font-family:"Noto Naskh Arabic","Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;
+  font-size:15px;line-height:1.65}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:0;overflow:hidden}
+button{font-family:inherit;font-size:14px;color:var(--txt);background:var(--panel2);
+  border:1px solid var(--line);border-radius:12px;padding:9px 12px;cursor:pointer}
+input,textarea,select{font-family:inherit;font-size:15px;color:var(--txt);background:var(--panel2);
+  border:1px solid var(--line);border-radius:12px;padding:11px 12px;width:100%;outline:none}
+input:focus,textarea:focus{border-color:var(--accent)}
+.hidden{display:none !important}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;direction:ltr;text-align:left;unicode-bidi:isolate}
+
+/* shell */
+#topbar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:10px 12px;
+  padding-top:calc(10px + env(safe-area-inset-top));
+  background:rgba(10,14,20,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+#topbar .icon{width:38px;height:38px;flex:0 0 auto;padding:0;display:flex;align-items:center;
+  justify-content:center;font-size:17px}
+#topbar .titles{flex:1 1 auto;min-width:0}
+#viewtitle{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.subline{display:flex;align-items:center;gap:7px;margin-top:2px;min-width:0}
+#modelchip{display:inline-flex;align-items:center;gap:6px;max-width:100%;margin-top:2px;
+  background:transparent;border:none;padding:0;font-size:12px;color:var(--accent)}
+#modelchip .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:0 0 auto}
+#modelchip .mname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;max-width:46vw}
+.badge-free{font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid rgba(45,212,191,.4);
+  color:var(--accent);background:rgba(45,212,191,.08);flex:0 0 auto}
+#tabbar{flex:0 0 auto;display:flex;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line);background:var(--panel)}
+#tabbar button{flex:1 1 0;min-width:0;border:none;background:transparent;color:var(--dim);
+  font-size:11.5px;padding:6px 2px;border-radius:10px;display:flex;flex-direction:column;
+  align-items:center;gap:3px}
+#tabbar button .ico{width:19px;height:19px;display:block;color:currentColor}
+#tabbar button{overflow:hidden}
+#tabbar button.on{color:var(--txt);background:var(--panel2)}
+.view{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.pad{overflow-y:auto;padding:14px 12px 20px;-webkit-overflow-scrolling:touch}
+h1{font-size:20px;margin:2px 0 6px}
+h2{font-size:15.5px;margin:20px 0 8px}
+h3{font-size:14px;margin:14px 0 6px}
+p{margin:0 0 10px}
+.sub{color:var(--dim);font-size:13px}
+.warn{border:1px solid rgba(251,191,36,.35);background:rgba(251,191,36,.08);color:#fde68a;
+  border-radius:12px;padding:10px 12px;font-size:12.5px;margin:10px 0}
+.rule{border:1px solid rgba(124,140,248,.35);background:rgba(124,140,248,.08);color:#c7cdfb;
+  border-radius:12px;padding:10px 12px;font-size:12.5px;margin:10px 0}
+.okbox{border:1px solid rgba(52,211,153,.35);background:rgba(52,211,153,.08);color:#a7f3d0;
+  border-radius:12px;padding:10px 12px;font-size:12.5px;margin:10px 0}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:12px;margin:10px 0}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.card-head .nm{font-size:14.5px;font-weight:600}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.card .row{justify-content:flex-start}
+.card .row .btn{flex:0 1 auto}
+.btn{flex:1 1 auto;min-width:0}
+.btn.primary{background:linear-gradient(180deg,#2dd4bf,#1aa89a);border-color:#1aa89a;color:#04211d;font-weight:700}
+.btn.wide{width:100%;flex:none}
+.btn.danger{background:transparent;border-color:rgba(251,113,133,.4);color:var(--danger)}
+.btn.small{font-size:12.5px;padding:7px 10px;flex:0 0 auto}
+.lbl{display:block;font-size:12.5px;color:var(--dim);margin:10px 0 6px}
+.field{display:flex;gap:6px;align-items:center}
+.field input{flex:1 1 auto;min-width:0}
+.field button{flex:0 0 auto;font-size:12.5px;padding:9px 10px}
+.note{font-size:11.5px;color:var(--dim);margin-top:8px}
+.links{font-size:12px;color:var(--dim);margin-top:14px;display:flex;flex-direction:column;gap:6px}
+.links a{color:var(--accent2);text-decoration:none;word-break:break-all}
+.tag{font-size:10.5px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);
+  color:var(--dim);flex:0 0 auto}
+.tag.live{color:var(--ok);border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.08)}
+.tag.static{color:var(--warn);border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.08)}
+.tag.off{color:var(--dim)}
+.state-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+.state-dot.on{background:var(--ok)} .state-dot.off{background:#54637a}
+
+/* model rows */
+.mlist{display:flex;flex-direction:column;gap:8px}
+.mrow{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border:1px solid var(--line);
+  border-radius:12px;background:var(--panel);text-align:right;width:100%}
+.mrow .mtext{flex:1 1 auto;min-width:0}
+.mrowhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mrow .mtitle{font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
+.mrow .mid{font-size:11px;color:var(--dim);direction:ltr;text-align:left;overflow-wrap:anywhere}
+.mrow .mtags{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.mrow.sel{border-color:var(--accent);background:rgba(45,212,191,.07)}
+.mrow .rbtn{font-size:12px;padding:6px 10px}
+
+/* chat */
+.msgs{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:12px 12px 6px;
+  display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
+.msg{max-width:100%;border-radius:14px;padding:9px 12px;font-size:14.5px;overflow-wrap:anywhere;word-break:break-word}
+.msg.user{align-self:flex-start;background:rgba(124,140,248,.16);border:1px solid rgba(124,140,248,.28)}
+.msg.bot{align-self:stretch;background:var(--panel);border:1px solid var(--line)}
+.msg.err{align-self:stretch;background:rgba(251,113,133,.1);border:1px solid rgba(251,113,133,.4);
+  color:#fecdd3;font-size:12.5px}
+.msg .who{font-size:11px;color:var(--dim);margin-bottom:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.msg .body{direction:auto;unicode-bidi:plaintext}
+.msg .body p{margin:0 0 8px}
+.msg .body p:last-child{margin-bottom:0}
+.msg .body h3{font-size:15px;margin:10px 0 6px}
+.msg .body ul{margin:4px 0 8px;padding-inline-start:20px}
+.msg .body li{margin:2px 0}
+.msg .body a{color:var(--accent)}
+.msg .body code{background:#0d141c;border:1px solid var(--line);border-radius:6px;padding:1px 5px;
+  font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;direction:ltr;unicode-bidi:embed}
+.codewrap{margin:8px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0b1219}
+.codehead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;
+  background:#0f1720;border-bottom:1px solid var(--line)}
+.codehead .lang{font-size:11px;color:var(--dim);direction:ltr}
+.codehead .copy{font-size:11.5px;padding:4px 9px;border-radius:8px;background:transparent}
+.codewrap pre{margin:0;padding:10px;overflow-x:auto;max-width:100%}
+.codewrap pre code{background:none;border:none;padding:0;font-size:12.5px;white-space:pre;
+  direction:ltr;display:block;text-align:left}
+.routerline{font-size:11px;color:var(--dim);margin-bottom:5px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.routerline b{color:var(--accent);font-weight:600}
+.cursor{display:inline-block;width:7px;height:15px;background:var(--accent);vertical-align:-2px;
+  animation:blink 1s steps(2,start) infinite;border-radius:2px}
+@keyframes blink{50%{opacity:0}}
+.empty{align-self:center;text-align:center;color:var(--dim);font-size:13px;padding:26px 10px}
+.empty .big{font-size:15px;color:var(--txt);margin-bottom:6px}
+.composer{flex:0 0 auto;display:flex;gap:8px;align-items:flex-end;padding:8px 10px;
+  padding-bottom:calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--panel)}
+.composer textarea{flex:1 1 auto;min-width:0;resize:none;max-height:130px;line-height:1.5;border-radius:14px}
+.send{flex:0 0 auto;width:42px;height:42px;border-radius:50%;padding:0;display:flex;align-items:center;
+  justify-content:center;font-size:18px;background:linear-gradient(180deg,#2dd4bf,#1aa89a);
+  border-color:#1aa89a;color:#04211d;font-weight:800}
+.send.stop{background:rgba(251,113,133,.15);border-color:rgba(251,113,133,.5);color:#fecdd3}
+.send[disabled]{opacity:.45}
+.nokeybar{flex:0 0 auto;display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;
+  padding:7px 12px;font-size:12px;color:#fde68a;background:rgba(251,191,36,.08);
+  border-top:1px solid rgba(251,191,36,.3)}
+.nokeybar button{padding:5px 10px;font-size:12px}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40}
+.drawer{position:fixed;top:0;bottom:0;right:0;width:min(84vw,320px);z-index:50;background:var(--panel);
+  border-left:1px solid var(--line);display:flex;flex-direction:column;
+  transition:transform .18s ease;padding-top:env(safe-area-inset-top)}
+.drawer.off{transform:translateX(105%)}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:12px;
+  border-bottom:1px solid var(--line);font-weight:600}
+.chatlist{flex:1 1 auto;min-height:0;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
+.crow{display:flex;align-items:center;gap:4px;border:1px solid transparent;border-radius:10px;padding:2px}
+.crow.on{background:var(--panel2);border-color:var(--line)}
+.crow .cbtn{flex:1 1 auto;min-width:0;text-align:right;background:transparent;border:none;padding:8px 6px}
+.crow .ctitle{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow .cmeta{font-size:10.5px;color:var(--dim);direction:ltr;text-align:right}
+.crow .del{flex:0 0 auto;width:30px;height:30px;padding:0;font-size:12px;background:transparent;
+  border-color:transparent;color:var(--dim)}
+.drawer-foot{padding:10px;border-top:1px solid var(--line)}
+.toast{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  background:#1f2a38;border:1px solid var(--line);color:var(--txt);font-size:12.5px;padding:8px 14px;
+  border-radius:999px;z-index:80;max-width:88vw;text-align:center}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <button id="menu" class="icon" aria-label="المحادثات">☰</button>
+    <div class="titles">
+      <div id="viewtitle">المحادثة</div>
+      <div class="subline">
+        <span class="badge-free">مجاني فقط</span>
+        <button id="modelchip" aria-label="الموديل الحالي"><span class="dot"></span><span class="mname">—</span></button>
+      </div>
+    </div>
+    <button id="newchat" class="icon" aria-label="محادثة جديدة">＋</button>
+  </header>
+
+  <!-- VIEW: CHAT -->
+  <main id="v-chat" class="view">
+    <div id="msgs" class="msgs"></div>
+    <div id="nokeybar" class="nokeybar hidden">
+      <span id="nokeymsg">مفيش مفتاح محفوظ، فمش هينفع أبعت.</span>
+      <button id="gokeys" type="button">افتح المفاتيح</button>
+    </div>
+    <div class="composer">
+      <textarea id="input" rows="1" placeholder="اكتب رسالتك…" enterkeyhint="send"></textarea>
+      <button id="send" class="send" type="button" aria-label="إرسال">↑</button>
+    </div>
+  </main>
+
+  <!-- VIEW: MODELS -->
+  <main id="v-models" class="view hidden">
+    <div class="pad">
+      <h1>Model Explorer <span class="tag live">قايمة حقيقية</span></h1>
+      <p class="sub">القايمة بتتبني من بيانات المزوّد نفسه، ومفيش موديل بيدخلها من غير دليل إنه مجاني.</p>
+      <div class="row"><button id="refreshmodels" class="btn primary">تحديث من المزوّدين</button></div>
+      <div id="refreshstate" class="note"></div>
+      <div class="rule">
+        <b>القاعدة:</b> OpenRouter بيتفلتر لايف: لازم اسم الموديل ينتهي بـ «<span class="mono">:free</span>» وسعر الدخل والخرج صفر.
+        Gemini مالوش أسعار في الـAPI، فقايمته جاية من صفحة أسعار Google نفسها وبيتكتب جنبها تاريخ آخر تحقق.
+        اللي مش متأكدين إنه مجاني مش بيظهر هنا ومش بيتنادى.
+      </div>
+      <div id="explorer"></div>
+    </div>
+  </main>
+
+  <!-- VIEW: KEYS -->
+  <main id="v-keys" class="view hidden">
+    <div class="pad">
+      <h1>مدير المفاتيح</h1>
+      <div class="warn">
+        <b>خطر المفتاح في المتصفح:</b> المفتاح بيتحفظ في <span class="mono">localStorage</span> على الموبايل ده،
+        ومش بيتشفر. أي حد يفتح كروم على نفس الجهاز، أو أي إضافة/سكربت بيشتغل في الصفحة، يقدر يقراه.
+        التطبيق مش بيبعته لأي مكان غير المزوّد نفسه. متحطش مفتاح مربوط بحساب فيه فلوس حقيقية،
+        وامسحه من هنا ومن لوحة المزوّد لو شكيت فيه.
+      </div>
+      <div id="setupstate"></div>
+      <div id="keycards"></div>
+      <h2>بيانات الجهاز</h2>
+      <div class="row"><button id="wipe" class="btn danger">امسح كل المفاتيح والمحادثات</button></div>
+      <div class="links">
+        <div>آخر تحقق من قوايم الموديلات: 8 ديسمبر 2026</div>
+        <a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noopener">أسعار Gemini (ai.google.dev/gemini-api/docs/pricing)</a>
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">مفتاح Gemini (aistudio.google.com/apikey)</a>
+        <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">مفتاح OpenRouter (openrouter.ai/keys)</a>
+        <a href="https://openrouter.ai/docs/api-reference/limits" target="_blank" rel="noopener">حدود المجاني: 20 طلب/دقيقة و50/يوم قبل شراء 10 كريدت</a>
+      </div>
+      <p class="note">خطة Google المجانية بتستخدم اللي بتبعته لتحسين منتجاتها. لو ده يهمك، استخدم OpenRouter أو سيرفر خاص.</p>
+    </div>
+  </main>
+
+  <!-- VIEW: SYSTEM -->
+  <main id="v-system" class="view hidden">
+    <div class="pad">
+      <h1>حالة النظام</h1>
+      <p class="sub">إيه اللي شغال فعلاً في النسخة دي، وإيه اللي لسه مش مبني. مفيش حاجة هنا بتدّعي إنها موجودة.</p>
+      <h2>شغال دلوقتي</h2>
+      <div id="builtlist"></div>
+      <h2>مش مبني لسه</h2>
+      <div id="modlist" class="mlist"></div>
+      <h2>ليه التطبيق ملف واحد</h2>
+      <p class="sub">الطبقات (Providers / Catalog / Router / Chat service / Storage / UI) مفصولة جوه الملف الواحد.
+      مفيش <span class="mono">import</span> بين ملفات لأن كروم على أندرويد بيمنع الموديولات من <span class="mono">file://</span>،
+      فأي تقسيم لملفات هيكسر التطبيق على موبايلك. نفس الطبقات بتنتقل لـFlutter + Backend زي ما هي، والشرح في ملف ARCHITECTURE.md.</p>
+      <h2>مصادر الأرقام</h2>
+      <div class="links">
+        <a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noopener">Gemini pricing</a>
+        <a href="https://openrouter.ai/api/v1/models" target="_blank" rel="noopener">OpenRouter models</a>
+        <a href="https://openrouter.ai/docs/api-reference/limits" target="_blank" rel="noopener">OpenRouter limits</a>
+      </div>
+    </div>
+  </main>
+
+  <nav id="tabbar">
+    <button data-view="chat" class="on"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>محادثة</button>
+    <button data-view="models"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>الموديلات</button>
+    <button data-view="keys"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><circle cx="8" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 12h9M17 12v4M20 12v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>المفاتيح</button>
+    <button data-view="system"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>النظام</button>
+  </nav>
+</div>
+
+<div id="scrim" class="scrim hidden"></div>
+<aside id="drawer" class="drawer off">
+  <div class="drawer-head"><span>المحادثات</span><button id="closedrawer" class="icon" style="border:none;background:transparent">✕</button></div>
+  <div style="padding:10px"><button id="drawernew" class="btn primary wide">محادثة جديدة</button></div>
+  <div id="chatlist" class="chatlist"></div>
+  <div class="drawer-foot"><button id="drawerkeys" class="btn wide">المفاتيح والإعدادات</button></div>
+</aside>
+
+<script>
+/* =========================================================================
+   Ultimate AI Hub - prototype (single file, layered)
+   Layers, in order: 0 utils | 1 storage + key manager | 2 provider adapters
+   + model catalog | 3 smart router | 4 chat service | 5 ui | 6 module registry
+   Nothing in a layer reaches "up" except through the object it exposes.
+   ========================================================================= */
+window.Hub = window.Hub || {};
+
+/* ---------------- LAYER 0: utils ---------------- */
+Hub.util = (function(){
+  var CHECKED = '8 ديسمبر 2026';
+  function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function uid(){ return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+  function now(){ return Date.now(); }
+  function fmtDate(ts){ try{ return new Date(ts).toLocaleString('ar-EG',
+    {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
+  function toast(msg){ var t=document.createElement('div'); t.className='toast'; t.textContent=msg;
+    document.body.appendChild(t); setTimeout(function(){ t.remove(); },2200); }
+  function copyText(t){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(t).catch(function(){ return legacy(); });
+    }
+    return legacy();
+    function legacy(){
+      return new Promise(function(res,rej){
+        try{ var ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed';
+          ta.style.top='-1000px'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select();
+          var ok=document.execCommand('copy'); ta.remove(); ok?res():rej(new Error('copy blocked'));
+        }catch(e){ rej(e); }
+      });
+    }
+  }
+  return {esc:esc, uid:uid, now:now, fmtDate:fmtDate, toast:toast, copyText:copyText, CHECKED:CHECKED};
+})();
+
+/* ---------------- markdown (own mini renderer, escapes first) ---------------- */
+Hub.md = (function(){
+  var esc = Hub.util.esc;
+  function inline(s){
+    s = s.replace(/`([^`\n]+)`/g, function(_,c){ return '<code>'+c+'</code>'; });
+    s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, function(_,t,u){
+      return '<a href="'+u+'" target="_blank" rel="noopener">'+t+'</a>'; });
+    s = s.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+    s = s.replace(/(^|[\s(])\*([^*\n]+)\*/g, '$1<i>$2</i>');
+    return s;
+  }
+  function text(t){
+    var lines = esc(t).split('\n'), out = [], buf = [], list = null;
+    function fp(){ if(buf.length){ out.push('<p>'+buf.join('<br>')+'</p>'); buf=[]; } }
+    function fl(){ if(list){ out.push('<ul>'+list.join('')+'</ul>'); list=null; } }
+    for(var i=0;i<lines.length;i++){
+      var l = lines[i];
+      if(/^\s*$/.test(l)){ fp(); fl(); continue; }
+      var h = l.match(/^\s{0,3}(#{1,6})\s+(.*)$/);
+      if(h){ fp(); fl(); out.push('<h3>'+inline(h[2])+'</h3>'); continue; }
+      var li = l.match(/^\s{0,3}[-*+]\s+(.*)$/);
+      if(li){ fp(); if(!list) list=[]; list.push('<li>'+inline(li[1])+'</li>'); continue; }
+      fl(); buf.push(inline(l));
+    }
+    fp(); fl(); return out.join('');
+  }
+  function code(lang, body){
+    return '<div class="codewrap"><div class="codehead"><span class="lang">'+esc((lang||'code').toLowerCase())+
+      '</span><button class="copy" type="button">نسخ</button></div><pre><code>'+esc(body)+'</code></pre></div>';
+  }
+  function render(src){
+    var s = String(src||''), html = '', pos = 0, m;
+    var re = /```([a-zA-Z0-9_+#.-]*)[ \t]*\n([\s\S]*?)```/g;
+    while((m = re.exec(s))){
+      html += text(s.slice(pos, m.index));
+      html += code(m[1], m[2].replace(/\n$/, ''));
+      pos = re.lastIndex;
+    }
+    var rest = s.slice(pos), open = rest.indexOf('```');
+    if(open >= 0){
+      html += text(rest.slice(0, open));
+      html += code('', rest.slice(open+3).replace(/^[a-zA-Z0-9_+#.-]*[ \t]*\n?/, ''));
+    } else { html += text(rest); }
+    return html;
+  }
+  return {render:render};
+})();
+
+/* ---------------- LAYER 1: storage + key manager ---------------- */
+Hub.storage = (function(){
+  function get(k, d){ try{ var v = JSON.parse(localStorage.getItem(k)); return v==null?d:v; }catch(e){ return d; } }
+  function set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }
+    catch(e){ Hub.util.toast('تخزين المتصفح رافض يكتب'); return false; } }
+  function del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+  return {get:get, set:set, del:del};
+})();
+
+Hub.state = (function(){
+  var K = 'uaihub.v2.state';
+  var s = Hub.storage.get(K, null);
+  if(!s || typeof s !== 'object') s = {};
+  s.keys = s.keys || {gemini:'', openrouter:'', custom:{baseUrl:'', key:'', model:''}};
+  if(!s.keys.custom) s.keys.custom = {baseUrl:'', key:'', model:''};
+  s.chats = Array.isArray(s.chats) ? s.chats : [];
+  s.cur = s.cur || null;
+  s.sel = s.sel && s.sel.mode ? s.sel : {mode:'auto', provider:null, model:null};
+  function save(){ Hub.storage.set(K, s); }
+  return {s:s, save:save};
+})();
+
+Hub.keys = (function(){
+  var st = Hub.state;
+  var META = {
+    gemini:{id:'gemini', label:'Gemini', hint:'AIza…', where:'https://aistudio.google.com/apikey'},
+    openrouter:{id:'openrouter', label:'OpenRouter', hint:'sk-or-v1-…', where:'https://openrouter.ai/keys'},
+    custom:{id:'custom', label:'سيرفر خاص (OpenAI-compatible)', hint:'مش مطلوب لو السيرفر مش بيطلب مفتاح'}
+  };
+  function get(p){
+    if(p === 'custom') return st.s.keys.custom || {baseUrl:'', key:'', model:''};
+    return (st.s.keys[p] || '').trim();
+  }
+  function save(p, value){
+    if(p === 'custom'){
+      st.s.keys.custom = Object.assign({baseUrl:'', key:'', model:''}, value || {});
+    } else {
+      st.s.keys[p] = String(value || '').trim();
+    }
+    st.save();
+  }
+  function clear(p){
+    if(p === 'custom') st.s.keys.custom = {baseUrl:'', key:'', model:''};
+    else st.s.keys[p] = '';
+    st.save();
+  }
+  function status(p){
+    if(p === 'custom'){
+      var c = get('custom');
+      return !!(c.baseUrl && c.baseUrl.trim() && c.model && c.model.trim());
+    }
+    return !!get(p);
+  }
+  function mask(p){
+    var v = get(p);
+    if(!v || typeof v !== 'string') return '';
+    if(v.length <= 8) return '••••';
+    return v.slice(0,4) + '••••••' + v.slice(-4);
+  }
+  return {META:META, get:get, save:save, clear:clear, status:status, mask:mask};
+})();
+
+Hub.chats = (function(){
+  var st = Hub.state;
+  function all(){ return st.s.chats; }
+  function get(id){ return st.s.chats.filter(function(c){ return c.id === id; })[0] || null; }
+  function create(){
+    var c = {id:Hub.util.uid(), title:'محادثة جديدة', messages:[], ts:Hub.util.now()};
+    st.s.chats.unshift(c); st.s.cur = c.id; st.save(); return c;
+  }
+  function current(){ return get(st.s.cur) || create(); }
+  function remove(id){
+    st.s.chats = st.s.chats.filter(function(c){ return c.id !== id; });
+    if(st.s.cur === id) st.s.cur = st.s.chats[0] ? st.s.chats[0].id : null;
+    st.save();
+  }
+  function select(id){ st.s.cur = id; st.save(); }
+  function push(chat, msg){ chat.messages.push(msg); chat.ts = Hub.util.now(); st.save(); }
+  function save(){ st.save(); }
+  return {all:all, get:get, create:create, current:current, remove:remove, select:select, push:push, save:save};
+})();
+
+/* ---------------- LAYER 2: provider adapters + model catalog ----------------
+   ProviderAdapter contract (adding a provider = adding one object here):
+     { id, label, needs:['key'] | ['baseUrl','key','model'],
+       listModels() -> Promise<Model[]>,
+       chat({model, messages, key, baseUrl, signal, onDelta}) -> Promise<void> }
+   Model = { provider, id, name, ctx, tags[], evidence, checked }
+     evidence: 'live' = read from the provider's own API just now
+               'pricing-page' = read from the provider's published pricing page
+   A model enters the catalog only with evidence it is free. There is no
+   "assume free" path: unknown freeness means the model is not listed.
+--------------------------------------------------------------------------- */
+Hub.stream = (function(){
+  function sse(res, onData){
+    var reader = res.body.getReader(), dec = new TextDecoder(), buf = '';
+    function handle(block){
+      var lines = block.split(/\r?\n/);
+      for(var j=0;j<lines.length;j++){
+        var line = lines[j];
+        if(line.indexOf('data:') !== 0) continue;
+        var data = line.slice(5).trim();
+        if(!data || data === '[DONE]') continue;
+        var obj; try{ obj = JSON.parse(data); }catch(e){ continue; }
+        onData(obj);
+      }
+    }
+    return (function pump(){
+      return reader.read().then(function(r){
+        if(r.done){ if(buf.trim()) handle(buf); return; }
+        buf += dec.decode(r.value, {stream:true});
+        var m;
+        while((m = buf.match(/\r?\n\r?\n/)) && m.index != null){
+          var block = buf.slice(0, m.index);
+          buf = buf.slice(m.index + m[0].length);
+          handle(block);
+        }
+        return pump();
+      });
+    })();
+  }
+  function apiError(status, body){
+    var msg = '';
+    try{
+      var j = JSON.parse(body);
+      if(Array.isArray(j)) j = j[0] || {};
+      if(j.error) msg = j.error.message || (typeof j.error === 'string' ? j.error : '');
+      if(!msg) msg = j.message || '';
+    }catch(e){ msg = String(body||'').slice(0,240); }
+    if(!msg) msg = String(body||'').slice(0,240);
+    var e = new Error('خطأ ' + status + ' من المزوّد: ' + msg);
+    e.status = status;
+    return e;
+  }
+  return {sse:sse, apiError:apiError};
+})();
+
+Hub.catalog = (function(){
+  var CHECKED = Hub.util.CHECKED;
+  var OR_CACHE_KEY = 'uaihub.v2.orfree';
+  var adapters = {};
+  var order = [];
+
+  /* --- Gemini: free tier comes from ai.google.dev/gemini-api/docs/pricing (no pricing in the API) --- */
+  var GEMINI_FREE = [
+    {id:'gemini-4-hydrogen', name:'Gemini 4 Hydrogen', ctx:1000000, tags:['code','agentic']},
+    {id:'gemini-3.8-flash',  name:'Gemini 3.8 Flash',  ctx:null,    tags:['code','reasoning']},
+    {id:'gemini-3.6-flash',  name:'Gemini 3.6 Flash',  ctx:null,    tags:['fast']},
+    {id:'gemini-3.5-flash-lite', name:'Gemini 3.5 Flash Lite', ctx:null, tags:['fast']},
+    {id:'gemini-3.1-flash-lite', name:'Gemini 3.1 Flash Lite', ctx:null, tags:['fast']},
+    {id:'gemini-2.5-flash-lite', name:'Gemini 2.5 Flash Lite', ctx:null, tags:['fast']}
+  ];
+  var gemini = {
+    id:'gemini', label:'Gemini', needs:['key'], evidence:'pricing-page',
+    listModels:function(){
+      return Promise.resolve(GEMINI_FREE.map(function(m){
+        return {provider:'gemini', id:m.id, name:m.name, ctx:m.ctx, tags:m.tags.slice(),
+                evidence:'pricing-page', checked:CHECKED};
+      }));
+    },
+    chat:function(o){
+      var key = o.key;
+      var contents = (o.messages||[]).filter(function(m){
+        return m.role === 'user' || m.role === 'assistant';
+      }).map(function(m){ return {role: m.role === 'user' ? 'user' : 'model', parts:[{text: m.content}]}; });
+      var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(o.model) +
+        ':streamGenerateContent?alt=sse&key=' + encodeURIComponent(key);
+      return fetch(url, {method:'POST', signal:o.signal, headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({contents: contents})
+      }).then(function(res){
+        if(!res.ok) return res.text().then(function(t){ throw Hub.stream.apiError(res.status, t); });
+        return Hub.stream.sse(res, function(d){
+          if(d.error) throw Hub.stream.apiError(d.error.code || 500, JSON.stringify(d));
+          var c = d.candidates && d.candidates[0];
+          if(!c) return;
+          var parts = (c.content && c.content.parts) || [];
+          var txt = parts.map(function(p){ return p.text || ''; }).join('');
+          if(txt) o.onDelta(txt);
+          if(c.finishReason === 'SAFETY' || c.finishReason === 'PROHIBITED_CONTENT' ||
+             c.finishReason === 'BLOCKLIST' || c.finishReason === 'RECITATION'){
+            throw new Error('الموديل رفض يكمل الرد (finishReason: ' + c.finishReason + ').');
+          }
+        });
+      });
+    }
+  };
+
+  /* --- OpenRouter: freeness read live from /api/v1/models (id :free + zero price) --- */
+  var openrouter = {
+    id:'openrouter', label:'OpenRouter', needs:['key'], evidence:'live',
+    listModels:function(){
+      return fetch('https://openrouter.ai/api/v1/models').then(function(r){
+        if(!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }).then(function(j){
+        var list = (j.data || []).filter(function(m){
+          if(!/:free$/.test(m.id)) return false;
+          var p = m.pricing || {};
+          return Number(p.prompt) === 0 && Number(p.completion) === 0;
+        }).map(function(m){
+          var tags = [];
+          var sp = m.supported_parameters || [];
+          if(sp.indexOf('tools') >= 0) tags.push('tools');
+          if(sp.indexOf('reasoning') >= 0) tags.push('reasoning');
+          if((m.context_length || 0) >= 200000) tags.push('long-context');
+          return {provider:'openrouter', id:m.id, name:m.name || m.id.replace(/:free$/,''),
+                  ctx:m.context_length || null, tags:tags, evidence:'live', checked:CHECKED};
+        }).sort(function(a,b){ return (b.ctx||0) - (a.ctx||0); });
+        if(!list.length) throw new Error('القايمة رجعت فاضية');
+        Hub.storage.set(OR_CACHE_KEY, {list:list, ts:Hub.util.now()});
+        return list;
+      });
+    },
+    chat:function(o){
+      var headers = {'Content-Type':'application/json'};
+      if(o.key) headers['Authorization'] = 'Bearer ' + o.key;
+      var body = {model:o.model, stream:true, messages:(o.messages||[]).filter(function(m){
+        return m.role === 'user' || m.role === 'assistant';
+      }).map(function(m){ return {role:m.role, content:m.content}; })};
+      return fetch('https://openrouter.ai/api/v1/chat/completions',
+        {method:'POST', signal:o.signal, headers:headers, body:JSON.stringify(body)})
+        .then(function(res){
+          if(!res.ok) return res.text().then(function(t){ throw Hub.stream.apiError(res.status, t); });
+          return Hub.stream.sse(res, function(d){
+            if(d.error) throw Hub.stream.apiError((d.error.code || 500), JSON.stringify(d));
+            var ch = d.choices && d.choices[0];
+            if(!ch) return;
+            if(ch.finish_reason === 'error') throw new Error('المزوّد وقف الرد بخطأ في وسط الاستريم.');
+            var delta = ch.delta || ch.message || {};
+            var txt = delta.content;
+            if(typeof txt === 'string' && txt) o.onDelta(txt);
+            else if(Array.isArray(txt)) txt.forEach(function(p){ if(p && p.text) o.onDelta(p.text); });
+          });
+        });
+    }
+  };
+
+  /* --- Custom OpenAI-compatible endpoint (local Ollama / LM Studio / own server) --- */
+  var custom = {
+    id:'custom', label:'سيرفر خاص', needs:['baseUrl','key','model'], evidence:'self-hosted',
+    listModels:function(){
+      var c = Hub.keys.get('custom');
+      if(!c.baseUrl) return Promise.resolve([]);
+      var headers = {};
+      if(c.key) headers['Authorization'] = 'Bearer ' + c.key;
+      return fetch(String(c.baseUrl).replace(/\/+$/,'') + '/models', {headers:headers})
+        .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function(j){
+          return (j.data || []).map(function(m){
+            return {provider:'custom', id:m.id, name:m.id, ctx:null, tags:[],
+                    evidence:'self-hosted', checked:CHECKED};
+          });
+        });
+    },
+    chat:function(o){
+      var headers = {'Content-Type':'application/json'};
+      if(o.key) headers['Authorization'] = 'Bearer ' + o.key;
+      var body = {model:o.model, stream:true, messages:(o.messages||[]).filter(function(m){
+        return m.role === 'user' || m.role === 'assistant';
+      }).map(function(m){ return {role:m.role, content:m.content}; })};
+      return fetch(String(o.baseUrl).replace(/\/+$/,'') + '/chat/completions',
+        {method:'POST', signal:o.signal, headers:headers, body:JSON.stringify(body)})
+        .then(function(res){
+          if(!res.ok) return res.text().then(function(t){ throw Hub.stream.apiError(res.status, t); });
+          return Hub.stream.sse(res, function(d){
+            if(d.error) throw Hub.stream.apiError((d.error.code || 500), JSON.stringify(d));
+            var ch = d.choices && d.choices[0];
+            if(!ch) return;
+            var delta = ch.delta || {};
+            if(typeof delta.content === 'string' && delta.content) o.onDelta(delta.content);
+          });
+        });
+    }
+  };
+
+  function register(a){ if(!adapters[a.id]){ adapters[a.id] = a; order.push(a.id); } }
+  [gemini, openrouter, custom].forEach(register);
+
+  var cache = {models:[], errors:{}, at:null};
+
+  function seed(){
+    var out = [];
+    GEMINI_FREE.forEach(function(m){
+      out.push({provider:'gemini', id:m.id, name:m.name, ctx:m.ctx, tags:m.tags.slice(),
+                evidence:'pricing-page', checked:CHECKED});
+    });
+    var or = Hub.storage.get(OR_CACHE_KEY, null);
+    if(or && Array.isArray(or.list)) out = out.concat(or.list);
+    cache.models = out;
+    return out;
+  }
+  seed();
+
+  function refresh(ids){
+    var wanted = ids && ids.length ? ids : order;
+    var jobs = wanted.map(function(id){
+      var a = adapters[id];
+      return a.listModels().then(function(list){
+        cache.errors[id] = null;
+        return list;
+      }, function(err){ cache.errors[id] = err.message || String(err); return []; });
+    });
+    return Promise.all(jobs).then(function(groups){
+      var merged = [];
+      var seen = {};
+      groups.forEach(function(g){ g.forEach(function(m){
+        var k = m.provider + '|' + m.id;
+        if(seen[k]) return; seen[k] = 1; merged.push(m);
+      }); });
+      if(merged.length){ cache.models = merged; cache.at = Hub.util.now(); }
+      else { seed(); }
+      return {models: cache.models, errors: cache.errors};
+    });
+  }
+
+  function list(){ return cache.models.slice(); }
+  function byId(provider, id){
+    return cache.models.filter(function(m){ return m.provider === provider && m.id === id; })[0] || null;
+  }
+  function isFree(provider, id){
+    if(provider === 'custom') return true; /* self-hosted: nothing is billed per token */
+    return !!byId(provider, id);
+  }
+  function adaptersList(){ return order.map(function(id){ return adapters[id]; }); }
+  function adapter(id){ return adapters[id]; }
+
+  return {register:register, refresh:refresh, list:list, byId:byId, isFree:isFree,
+          adapters:adaptersList, adapter:adapter, errors:function(){ return cache.errors; },
+          at:function(){ return cache.at; }};
+})();
+
+/* ---------------- LAYER 3: smart model router ----------------
+   Deterministic, inspectable, no black box: every pick returns the rule that
+   fired so the interface can show why this model and not another.
+----------------------------------------------------------------- */
+Hub.router = (function(){
+  var keys = Hub.keys;
+  function classify(text){
+    var t = String(text || '');
+    var words = t.trim() ? t.trim().split(/\s+/).length : 0;
+    var estTokens = Math.ceil(t.length / 4);
+    var code = /```/.test(t) ||
+      /(^|\s)(function|const|let|var|class|def|import|return|npm|pip|git|sql|regex|html|css|json|api|bug|error|exception)\b/i.test(t) ||
+      /(كود|برمجة|سكربت|دالة|فانكشن|خطأ|ايرور|باج|بايثون|جافاسكريبت|اتش تي ام ال|داتا بيز|اس كيو ال|ريجيكس)/.test(t);
+    var reasoning = /(حلل|قارن|خطة|خطط|اشرح بالتفصيل|ليه|إزاي|ازاي|استنتج|برر|قيّم|مقارنة|تحليل|reason|compare|analy[sz]e|plan|why|explain)/i.test(t);
+    var longContext = estTokens > 1200;
+    var quick = words <= 25 && !code && !reasoning;
+    return {words:words, estTokens:estTokens, code:code, reasoning:reasoning,
+            longContext:longContext, quick:quick};
+  }
+  function available(m){
+    return keys.status(m.provider);
+  }
+  function score(m, need){
+    var s = 0, why = [];
+    if(need.code && m.tags.indexOf('code') >= 0){ s += 6; why.push('وسم code'); }
+    if(need.reasoning && m.tags.indexOf('reasoning') >= 0){ s += 5; why.push('وسم reasoning'); }
+    if(need.reasoning && m.tags.indexOf('agentic') >= 0){ s += 1; }
+    if(need.longContext){
+      if((m.ctx || 0) >= need.estTokens * 1.5){ s += 5; why.push('سياق يكفي الطلب'); }
+      s += Math.min(3, (m.ctx || 0) / 500000);
+    }
+    if(need.quick && m.tags.indexOf('fast') >= 0){ s += 4; why.push('وسم fast'); }
+    return {s:s, why:why};
+  }
+  function pick(text){
+    var need = classify(text);
+    var pool = Hub.catalog.list().filter(available);
+    if(!pool.length){
+      return {model:null, need:need,
+        reason:'مفيش موديل مجاني متاح: مفيش مفتاح محفوظ لأي مزوّد.'};
+    }
+    var best = null;
+    pool.forEach(function(m){
+      var sc = score(m, need);
+      if(!best || sc.s > best.sc.s ||
+        (sc.s === best.sc.s && (m.ctx || 0) > (best.m.ctx || 0))){
+        best = {m:m, sc:sc};
+      }
+    });
+    var bits = [];
+    if(need.code) bits.push('رسالتك فيها كود');
+    if(need.reasoning) bits.push('رسالتك فيها طلب تحليل');
+    if(need.longContext) bits.push('النص طويل (~' + need.estTokens + ' توكن)');
+    if(need.quick) bits.push('رسالتك قصيرة (' + need.words + ' كلمة)');
+    if(!bits.length) bits.push('مفيش إشارة خاصة');
+    var why = best.sc.why.length ? best.sc.why.join(' + ') : 'أعلى موديل متاح في القايمة';
+    return {model:best.m, need:need,
+      reason: bits.join('، ') + ' → اخترت ' + best.m.name + ' (' + why + ').'};
+  }
+  return {classify:classify, pick:pick};
+})();
+
+/* ---------------- LAYER 4: chat service (the only place that calls adapters) ---------------- */
+Hub.chatService = (function(){
+  var state = {busy:false, ctrl:null};
+  function resolveModel(text){
+    var sel = Hub.state.s.sel;
+    if(sel.mode === 'fixed' && sel.provider && sel.model){
+      var m = Hub.catalog.byId(sel.provider, sel.model);
+      if(sel.provider === 'custom'){
+        return {model:{provider:'custom', id:sel.model, name:sel.model, ctx:null, tags:[], evidence:'self-hosted'},
+          reason:'اخترته بنفسك من القايمة (سيرفر خاص).'};
+      }
+      if(!m){
+        return {model:null, reason:'الموديل المختار مش في قايمة الموديلات المجانية، فمش هينادي عليه. غيّر الموديل من تبويب الموديلات.'};
+      }
+      return {model:m, reason:'اخترته بنفسك من قايمة الموديلات المجانية.'};
+    }
+    return Hub.router.pick(text);
+  }
+  function send(text, hooks){
+    if(state.busy) return Promise.resolve({skipped:'busy'});
+    var chat = Hub.chats.current();
+    var picked = resolveModel(text);
+    if(!picked.model){
+      hooks.onError(picked.reason, null);
+      return Promise.resolve({error:picked.reason});
+    }
+    var m = picked.model;
+    if(!Hub.keys.status(m.provider)){
+      hooks.onError('مفيش مفتاح محفوظ لـ' + Hub.keys.META[m.provider].label + '. افتح تبويب المفاتيح.', null);
+      return Promise.resolve({error:'no-key'});
+    }
+    var userMsg = {role:'user', content:text, ts:Hub.util.now()};
+    Hub.chats.push(chat, userMsg);
+    if(chat.title === 'محادثة جديدة' || !chat.title){
+      chat.title = text.replace(/\s+/g,' ').trim().slice(0,42) || 'محادثة';
+    }
+    var bot = {role:'assistant', content:'', ts:Hub.util.now(),
+      provider:m.provider, model:m.id, modelName:m.name, routerReason:picked.reason};
+    Hub.chats.push(chat, bot);
+    state.busy = true;
+    state.ctrl = ('AbortController' in window) ? new AbortController() : null;
+    hooks.onStart(chat, bot);
+    var adapter = Hub.catalog.adapter(m.provider);
+    var rawKey = Hub.keys.get(m.provider);
+    var payload = {
+      model:m.id, messages:chat.messages.slice(0, -1),
+      key:(typeof rawKey === 'string' ? rawKey : ((rawKey && rawKey.key) || '')),
+      baseUrl:(typeof rawKey === 'object' && rawKey ? (rawKey.baseUrl || '') : ''),
+      signal:state.ctrl ? state.ctrl.signal : undefined,
+      onDelta:function(d){ bot.content += d; hooks.onDelta(bot); }
+    };
+    return adapter.chat(payload).then(function(){
+      if(!bot.content.trim()) throw new Error('المزوّد خلّص من غير ما يرجّع أي نص. مفيش رد اتكتب.');
+      bot.done = true; Hub.chats.save(); hooks.onDone(chat, bot);
+      return {ok:true, model:m.id};
+    }, function(err){
+      var aborted = err && (err.name === 'AbortError');
+      if(!bot.content.trim()){
+        chat.messages = chat.messages.filter(function(x){ return x !== bot; });
+      } else { bot.done = true; }
+      var msg = aborted ? 'وقفت الرد بنفسي.' : (err && err.message ? err.message : String(err));
+      chat.messages.push({role:'error', content:msg, ts:Hub.util.now()});
+      Hub.chats.save();
+      hooks.onError(msg, chat);
+      return {error:msg};
+    }).then(function(r){
+      state.busy = false; state.ctrl = null;
+      hooks.onEnd(chat);
+      return r;
+    });
+  }
+  function stop(){ if(state.ctrl) state.ctrl.abort(); }
+  return {send:send, stop:stop, isBusy:function(){ return state.busy; }};
+})();
+
+/* ---------------- LAYER 6: module registry (declared, not built) ---------------- */
+Hub.modules = [
+  {id:'agentFactory', name:'Agent Factory', status:'not-built',
+   needs:'Container runtime + sandbox + compute', cost:'من $24/شهر (4GB)'},
+  {id:'evolution', name:'Agent Evolution Engine', status:'not-built',
+   needs:'بيئتين معزولتين + regression tests', cost:'من $12/شهر'},
+  {id:'orchestration', name:'Multi-Agent Orchestration', status:'not-built',
+   needs:'Queue + shared state + worker runtime', cost:'من $12/شهر'},
+  {id:'mcp', name:'MCP Servers', status:'not-built',
+   needs:'Runtime بيشغّل processes + tool permissions', cost:'على نفس السيرفر'},
+  {id:'github', name:'GitHub Integration', status:'not-built',
+   needs:'OAuth App + server-side token storage', cost:'مجاني (API)'},
+  {id:'memory', name:'Persistent Memory', status:'not-built',
+   needs:'Postgres + pgvector', cost:'Neon free tier'},
+  {id:'automation', name:'Automation / Schedules', status:'not-built',
+   needs:'Always-on scheduler', cost:'من $4–5/شهر'},
+  {id:'qa', name:'Autonomous QA', status:'not-built',
+   needs:'بيئة تانية مستقلة عن بيئة التطوير', cost:'من $12/شهر'}
+];
+Hub.built = [
+  'محادثة streaming مع Gemini و OpenRouter من المتصفح مباشرة (بدون سيرفر).',
+  'Provider Adapter Interface: إضافة مزوّد جديد = أوبجكت واحد في طبقة الـcatalog.',
+  'Model Explorer بيقرا الموديلات المجانية من المزوّد، ومش بيفترض إن أي موديل مجاني.',
+  'Smart Model Router بمخرج واضح: بيقول اختار إيه وليه.',
+  'مدير مفاتيح محلي بيشرح خطر تخزين المفتاح في المتصفح.',
+  'محادثات محفوظة على الجهاز (localStorage) مع قائمة وحذف.'
+];
+
+/* ---------------- LAYER 5: UI ---------------- */
+Hub.ui = (function(){
+  var U = Hub.util, esc = U.esc, md = Hub.md;
+  var view = 'chat', rafPending = false, lastBotEl = null;
+
+  function $(id){ return document.getElementById(id); }
+
+  function setView(v){
+    view = v;
+    ['chat','models','keys','system'].forEach(function(n){
+      $('v-' + n).classList.toggle('hidden', n !== v);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#tabbar button'), function(b){
+      b.classList.toggle('on', b.getAttribute('data-view') === v);
+    });
+    $('viewtitle').textContent = {chat:'المحادثة', models:'الموديلات', keys:'المفاتيح', system:'حالة النظام'}[v];
+    if(v === 'models') renderExplorer();
+    if(v === 'keys') renderKeys();
+    if(v === 'system') renderSystem();
+    if(v === 'chat') renderChat();
+    renderChip();
+  }
+
+  function renderChip(){
+    var sel = Hub.state.s.sel, label;
+    if(sel.mode === 'fixed' && sel.model){
+      var m = Hub.catalog.byId(sel.provider, sel.model);
+      label = m ? m.name : sel.model;
+    } else {
+      label = 'راوتر ذكي (مجاني)';
+    }
+    var node = $('modelchip').querySelector('.mname');
+    node.textContent = label;
+    node.setAttribute('dir', 'auto');
+  }
+
+  /* ---- chat ---- */
+  function msgHTML(m){
+    if(m.role === 'user'){
+      return '<div class="msg user"><div class="body">' + md.render(m.content) + '</div></div>';
+    }
+    if(m.role === 'error'){
+      return '<div class="msg err"><div class="who">خطأ — مفيش إجابة اتولدت</div>' +
+        '<div class="body">' + esc(m.content) + '</div></div>';
+    }
+    var who = '<div class="who"><span>' + esc(m.modelName || m.model || '') + '</span>' +
+      '<span class="tag">' + esc(Hub.keys.META[m.provider] ? Hub.keys.META[m.provider].label : (m.provider||'')) + '</span></div>';
+    var router = m.routerReason ? '<div class="routerline">راوتر: <b>' + esc(m.modelName || m.model) +
+      '</b><span>—</span><span>' + esc(m.routerReason) + '</span></div>' : '';
+    var body = md.render(m.content || '');
+    if(!m.done) body += '<span class="cursor"></span>';
+    return '<div class="msg bot">' + who + router + '<div class="body">' + body + '</div></div>';
+  }
+  function renderChat(){
+    var box = $('msgs'), chat = Hub.chats.current();
+    var nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+    if(!chat.messages.length){
+      box.innerHTML = '<div class="empty"><div class="big">اكتب أول رسالة</div>' +
+        'الراوتر هيختار موديل مجاني مناسب، وهتقدر تشوف اختار إيه وليه تحت كل رد.</div>';
+    } else {
+      box.innerHTML = chat.messages.map(msgHTML).join('');
+    }
+    if(nearBottom) box.scrollTop = box.scrollHeight;
+    renderNoKeyBar();
+    $('chattitle') && ($('chattitle').textContent = chat.title || '');
+  }
+  function queueRender(){
+    if(rafPending) return;
+    rafPending = true;
+    (window.requestAnimationFrame || function(f){ setTimeout(f, 16); })(function(){
+      rafPending = false;
+      var box = $('msgs'), chat = Hub.chats.current();
+      var nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+      box.innerHTML = chat.messages.map(msgHTML).join('');
+      if(nearBottom) box.scrollTop = box.scrollHeight;
+    });
+  }
+  function renderNoKeyBar(){
+    var any = ['gemini','openrouter','custom'].some(function(p){ return Hub.keys.status(p); });
+    $('nokeybar').classList.toggle('hidden', any);
+    $('send').disabled = !any;
+    $('input').placeholder = any ? 'اكتب رسالتك…' : 'محتاج مفتاح الأول…';
+  }
+
+  /* ---- composer ---- */
+  function autoGrow(){
+    var t = $('input'); t.style.height = 'auto';
+    t.style.height = Math.min(t.scrollHeight, 130) + 'px';
+  }
+  function doSend(){
+    var t = $('input'), text = t.value.trim();
+    if(!text) return;
+    var any = ['gemini','openrouter','custom'].some(function(p){ return Hub.keys.status(p); });
+    if(!any){ U.toast('محتاج مفتاح الأول'); setView('keys'); return; }
+    t.value = ''; autoGrow();
+    Hub.chatService.send(text, {
+      onStart:function(){ $('send').classList.add('stop'); $('send').textContent = '■'; renderChat(); },
+      onDelta:function(){ queueRender(); },
+      onDone:function(){ },
+      onError:function(msg, chat){ if(!chat) U.toast(msg.slice(0, 90)); renderChat(); },
+      onEnd:function(){ $('send').classList.remove('stop'); $('send').textContent = '↑'; renderChat(); renderChatList(); }
+    });
+  }
+
+  /* ---- explorer ---- */
+  function evidenceTag(m){
+    if(m.evidence === 'live') return '<span class="tag live">لايف من المزوّد</span>';
+    if(m.evidence === 'self-hosted') return '<span class="tag static">سيرفرك</span>';
+    return '<span class="tag static">صفحة الأسعار · ' + esc(m.checked || U.CHECKED) + '</span>';
+  }
+  function renderExplorer(){
+    var box = $('explorer'), models = Hub.catalog.list(), sel = Hub.state.s.sel;
+    var html = '<div class="card"><div class="card-head"><span class="nm">راوتر ذكي (افتراضي)</span>' +
+      '<span class="state-dot ' + (sel.mode === 'auto' ? 'on' : 'off') + '"></span></div>' +
+      '<div class="sub">بيختار موديل مجاني متاح حسب نوع الرسالة: كود، تحليل، نص طويل، أو سؤال قصير. سبب الاختيار بيظهر تحت كل رد.</div>' +
+      '<div class="row"><button class="btn small ' + (sel.mode === 'auto' ? 'primary' : '') +
+      '" data-auto="1">' + (sel.mode === 'auto' ? 'شغال دلوقتي' : 'شغّل الراوتر') + '</button></div></div>';
+
+    var groups = {};
+    models.forEach(function(m){ (groups[m.provider] = groups[m.provider] || []).push(m); });
+    ['gemini','openrouter','custom'].forEach(function(p){
+      var list = groups[p]; if(!list || !list.length) return;
+      html += '<h2>' + esc(Hub.keys.META[p].label) + '</h2>';
+      html += '<div class="note" style="margin:-4px 0 8px">' +
+        (p === 'openrouter' ? 'مقروءة لايف من openrouter.ai/api/v1/models ومفلترة على :free وسعر صفر.'
+         : p === 'gemini' ? 'مقروءة من صفحة أسعار Google — الـAPI مبينشرش أسعار، فالتاريخ مكتوب.'
+         : 'موديلات السيرفر اللي انت شغّله. مفيش تسعير هنا لأنه على جهازك.') + '</div>';
+      html += '<div class="mlist">' + list.map(function(m){
+        var on = sel.mode === 'fixed' && sel.provider === m.provider && sel.model === m.id;
+        var ctx = m.ctx ? (m.ctx >= 1000000 ? (Math.round(m.ctx/100000)/10) + 'M سياق'
+                : (m.ctx >= 1000 ? Math.round(m.ctx/1000) + 'K سياق' : m.ctx + ' توكن')) : 'سياق غير معلن';
+        return '<div class="mrow' + (on ? ' sel' : '') + '"><div class="mtext">' +
+          '<div class="mrowhead"><div class="mtitle">' + esc(m.name) + '</div>' +
+          '<button class="rbtn" data-use="' + esc(m.provider) + '|' + esc(m.id) + '">' +
+          (on ? 'مختار' : 'استخدم') + '</button></div>' +
+          '<div class="mid">' + esc(m.id) + '</div>' +
+          '<div class="mtags">' + evidenceTag(m) + '<span class="tag">' + esc(ctx) + '</span>' +
+          (m.tags || []).map(function(t){ return '<span class="tag off">' + esc(t) + '</span>'; }).join('') +
+          '</div></div></div>';
+      }).join('') + '</div>';
+    });
+    html += '<div class="rule" style="margin-top:16px"><b>قاعدة الراوتر بالنقاط:</b> كود +6 لوسم code، ' +
+      'تحليل +5 لوسم reasoning، نص طويل +5 لو السياق يكفي، سؤال قصير +4 لوسم fast، ' +
+      'وبعدين الأعلى سياق بيكسب في التعادل. القايمة اللي بيختار منها هي المعروضة فوق بالحرف.</div>';
+    box.innerHTML = html;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-use]'), function(b){
+      b.onclick = function(){
+        var parts = b.getAttribute('data-use').split('|');
+        Hub.state.s.sel = {mode:'fixed', provider:parts[0], model:parts[1]};
+        Hub.state.save(); renderExplorer(); renderChip(); U.toast('تم اختيار ' + parts[1]);
+      };
+    });
+    var autoBtn = box.querySelector('[data-auto]');
+    if(autoBtn) autoBtn.onclick = function(){
+      Hub.state.s.sel = {mode:'auto', provider:null, model:null};
+      Hub.state.save(); renderExplorer(); renderChip();
+    };
+  }
+
+  /* ---- keys ---- */
+  function keyStatusLine(p){
+    var on = Hub.keys.status(p);
+    return '<div class="who" style="display:flex;gap:6px;align-items:center;font-size:11.5px;color:#93a2b6">' +
+      '<span class="state-dot ' + (on ? 'on' : 'off') + '"></span>' +
+      (on ? 'محفوظ على الجهاز' : 'لسه مفيش') + '</div>';
+  }
+  function renderSetupState(){
+    var box = $('setupstate'); if(!box) return;
+    var need = [];
+    if(!Hub.keys.status('gemini')) need.push('مفتاح Gemini');
+    if(!Hub.keys.status('openrouter')) need.push('مفتاح OpenRouter');
+    if(!Hub.keys.status('custom')) need.push('أو سيرفر خاص تشغّله انت');
+    if(!need.length){
+      box.innerHTML = '<div class="okbox"><b>جاهز.</b> فيه مفتاح محفوظ على الجهاز، والمحادثة شغالة. ' +
+        'الراوتر هيختار موديل مجاني تلقائيًا.</div>';
+      return;
+    }
+    box.innerHTML = '<div class="warn"><b>المطلوب دلوقتي:</b> ' + esc(need.join(' + ')) +
+      '. من غير مفتاح، التطبيق مش هيبعت أي رسالة ومش بيخترع أي رد — بيقولك الناقص وبس.</div>';
+  }
+  function renderKeys(){
+    var box = $('keycards');
+    renderSetupState();
+    var html = '';
+    ['gemini','openrouter'].forEach(function(p){
+      var meta = Hub.keys.META[p], on = Hub.keys.status(p), masked = Hub.keys.mask(p);
+      html += '<div class="card"><div class="card-head"><span class="nm">' + esc(meta.label) + '</span>' +
+        keyStatusLine(p) + '</div>' +
+        (masked ? '<div class="note mono" style="margin:0 0 8px">' + esc(masked) + '</div>' : '') +
+        '<label class="lbl" for="k-' + p + '">المفتاح</label>' +
+        '<div class="field"><input id="k-' + p + '" type="password" dir="ltr" autocomplete="off" spellcheck="false" ' +
+        'style="text-align:left" placeholder="' + esc(meta.hint) + '"><button data-show="k-' + p + '">إظهار</button></div>' +
+        '<div class="row"><button class="btn primary" data-save="' + p + '">حفظ</button>' +
+        '<button class="btn small" data-test="' + p + '">تحقق</button>' +
+        (on ? '<button class="btn small danger" data-clear="' + p + '">امسح</button>' : '') + '</div>' +
+        '<div class="note" id="kt-' + p + '"></div></div>';
+    });
+    var c = Hub.keys.get('custom');
+    html += '<div class="card"><div class="card-head"><span class="nm">سيرفر خاص</span>' +
+      keyStatusLine('custom') + '</div>' +
+      '<div class="sub">مسار OpenAI-compatible لسيرفر محلي (Ollama / LM Studio) أو سيرفر انت دافعه. ' +
+      'مش بنقدر نتأكد إنه مجاني، فالتطبيق بيقولك كده بدل ما يفترض.</div>' +
+      '<label class="lbl" for="k-baseurl">Base URL</label>' +
+      '<input id="k-baseurl" type="url" inputmode="url" dir="ltr" style="text-align:left" autocomplete="off" spellcheck="false" ' +
+      'placeholder="http://192.168.1.5:11434/v1" value="' + esc(c.baseUrl || '') + '">' +
+      '<label class="lbl" for="k-customkey">المفتاح (لو السيرفر بيطلبه)</label>' +
+      '<div class="field"><input id="k-customkey" type="password" dir="ltr" style="text-align:left" autocomplete="off" spellcheck="false" ' +
+      'placeholder="مش مطلوب غالبًا" value="' + esc(c.key || '') + '">' +
+      '<button data-show="k-customkey">إظهار</button></div>' +
+      '<label class="lbl" for="k-custommodel">اسم الموديل</label>' +
+      '<input id="k-custommodel" dir="ltr" style="text-align:left" autocomplete="off" spellcheck="false" placeholder="llama3.1" value="' + esc(c.model || '') + '">' +
+      '<div class="row"><button class="btn primary" data-save="custom">حفظ</button>' +
+      '<button class="btn small" data-test="custom">جرّب الاتصال</button>' +
+      '<button class="btn small danger" data-clear="custom">امسح</button></div>' +
+      '<div class="note" id="kt-custom"></div></div>';
+    box.innerHTML = html;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-show]'), function(b){
+      b.onclick = function(){
+        var inp = $(b.getAttribute('data-show'));
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+        b.textContent = inp.type === 'password' ? 'إظهار' : 'إخفاء';
+      };
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-save]'), function(b){
+      b.onclick = function(){
+        var p = b.getAttribute('data-save');
+        if(p === 'custom'){
+          Hub.keys.save('custom', {
+            baseUrl: $('k-baseurl').value.trim(),
+            key: $('k-customkey').value.trim(),
+            model: $('k-custommodel').value.trim()
+          });
+        } else {
+          var v = $('k-' + p).value.trim();
+          if(!v){ U.toast('المربع فاضي'); return; }
+          Hub.keys.save(p, v);
+        }
+        U.toast('اتحفظ على الجهاز'); renderKeys(); renderNoKeyBar(); renderChip(); renderExplorer();
+      };
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-clear]'), function(b){
+      b.onclick = function(){
+        Hub.keys.clear(b.getAttribute('data-clear'));
+        U.toast('اتمسح'); renderKeys(); renderNoKeyBar(); renderExplorer();
+      };
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-test]'), function(b){
+      b.onclick = function(){ testKey(b.getAttribute('data-test')); };
+    });
+  }
+  function setNote(id, text, kind){
+    var n = $(id); if(!n) return;
+    n.textContent = text;
+    n.style.color = kind === 'err' ? '#fecdd3' : (kind === 'ok' ? '#a7f3d0' : '#93a2b6');
+  }
+  function testKey(p){
+    if(p === 'gemini'){
+      var k = Hub.keys.get('gemini');
+      if(!k){ setNote('kt-gemini', 'مفيش مفتاح محفوظ.', 'err'); return; }
+      setNote('kt-gemini', 'بجرّب…');
+      fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(k))
+        .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+        .then(function(x){
+          if(!x.ok) throw new Error((x.j.error && x.j.error.message) || 'HTTP error');
+          setNote('kt-gemini', 'المفتاح شغال. Google راجعة ' + ((x.j.models || []).length) + ' موديل متاح للحساب ده.', 'ok');
+        }).catch(function(e){ setNote('kt-gemini', 'المفتاح مش شغال: ' + e.message, 'err'); });
+    }
+    if(p === 'openrouter'){
+      var k2 = Hub.keys.get('openrouter');
+      if(!k2){ setNote('kt-openrouter', 'مفيش مفتاح محفوظ.', 'err'); return; }
+      setNote('kt-openrouter', 'بجرّب…');
+      fetch('https://openrouter.ai/api/v1/key', {headers:{'Authorization':'Bearer ' + k2}})
+        .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+        .then(function(x){
+          if(!x.ok) throw new Error((x.j.error && x.j.error.message) || 'HTTP error');
+          var d = x.j.data || {}, f = d.free_model_daily_requests || {};
+          var bits = ['المفتاح شغال.'];
+          if(typeof f.used === 'number' && typeof f.limit === 'number'){
+            bits.push('استخدمت ' + f.used + ' من ' + f.limit + ' طلب مجاني النهاردة (فاضل ' + f.remaining + ').');
+          }
+          bits.push(d.is_free_tier ? 'الحساب لسه من غير كريدت مشترية.' : 'الحساب فيه كريدت مشترية.');
+          setNote('kt-openrouter', bits.join(' '), 'ok');
+        }).catch(function(e){ setNote('kt-openrouter', 'المفتاح مش شغال: ' + e.message, 'err'); });
+    }
+    if(p === 'custom'){
+      var c = Hub.keys.get('custom');
+      if(!c.baseUrl){ setNote('kt-custom', 'محتاج Base URL الأول.', 'err'); return; }
+      setNote('kt-custom', 'بجرّب…');
+      Hub.catalog.adapter('custom').listModels().then(function(list){
+        setNote('kt-custom', 'السيرفر رد بـ' + list.length + ' موديل: ' + list.slice(0,6).map(function(m){ return m.id; }).join(', '), 'ok');
+        Hub.catalog.refresh(['custom']).then(function(){ renderExplorer(); });
+      }, function(e){ setNote('kt-custom', 'مش قادر أوصل: ' + e.message, 'err'); });
+    }
+  }
+
+  /* ---- system ---- */
+  function renderSystem(){
+    $('builtlist').innerHTML = '<ul>' + Hub.built.map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+    $('modlist').innerHTML = Hub.modules.map(function(m){
+      return '<div class="mrow"><div class="mtext"><div class="mtitle">' + esc(m.name) + '</div>' +
+        '<div class="mtags"><span class="tag off">مش مبني</span>' +
+        '<span class="tag">محتاج: ' + esc(m.needs) + '</span>' +
+        '<span class="tag">' + esc(m.cost) + '</span></div></div></div>';
+    }).join('');
+  }
+
+  /* ---- chat list / drawer ---- */
+  function renderChatList(){
+    var box = $('chatlist'), list = Hub.chats.all(), cur = Hub.state.s.cur;
+    if(!list.length){ box.innerHTML = '<div class="note">مفيش محادثات لسه.</div>'; return; }
+    box.innerHTML = list.map(function(c){
+      return '<div class="crow' + (c.id === cur ? ' on' : '') + '">' +
+        '<button class="cbtn" data-open="' + esc(c.id) + '"><div class="ctitle">' + esc(c.title || 'محادثة') + '</div>' +
+        '<div class="cmeta">' + esc(U.fmtDate(c.ts)) + '</div></button>' +
+        '<button class="del" data-del="' + esc(c.id) + '" aria-label="حذف">✕</button></div>';
+    }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('[data-open]'), function(b){
+      b.onclick = function(){ Hub.chats.select(b.getAttribute('data-open')); closeDrawer(); setView('chat'); };
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-del]'), function(b){
+      b.onclick = function(){ Hub.chats.remove(b.getAttribute('data-del')); renderChatList(); renderChat(); };
+    });
+  }
+  function openDrawer(){ $('drawer').classList.remove('off'); $('scrim').classList.remove('hidden'); renderChatList(); }
+  function closeDrawer(){ $('drawer').classList.add('off'); $('scrim').classList.add('hidden'); }
+
+  /* ---- init ---- */
+  function init(){
+    $('menu').onclick = openDrawer;
+    $('closedrawer').onclick = closeDrawer;
+    $('scrim').onclick = closeDrawer;
+    $('newchat').onclick = function(){ Hub.chats.create(); renderChatList(); setView('chat'); };
+    $('drawernew').onclick = function(){ Hub.chats.create(); closeDrawer(); setView('chat'); };
+    $('drawerkeys').onclick = function(){ closeDrawer(); setView('keys'); };
+    $('gokeys').onclick = function(){ setView('keys'); };
+    $('modelchip').onclick = function(){ setView('models'); };
+    Array.prototype.forEach.call(document.querySelectorAll('#tabbar button'), function(b){
+      b.onclick = function(){ setView(b.getAttribute('data-view')); };
+    });
+    $('refreshmodels').onclick = function(){
+      var btn = $('refreshmodels');
+      btn.disabled = true; btn.textContent = 'بجيب…';
+      setNote('refreshstate', 'بحاول أقرا الموديلات المجانية من المزوّدين…');
+      Hub.catalog.refresh().then(function(res){
+        var errs = Object.keys(res.errors).filter(function(k){ return res.errors[k]; });
+        var live = res.models.filter(function(m){ return m.evidence === 'live'; }).length;
+        setNote('refreshstate', 'القايمة فيها ' + res.models.length + ' موديل مجاني (' + live + ' منهم لايف من OpenRouter).' +
+          (errs.length ? ' فشل: ' + errs.map(function(k){ return k + ': ' + res.errors[k]; }).join(' | ') : ''),
+          errs.length ? 'err' : 'ok');
+        renderExplorer(); renderChip();
+      }).then(function(){
+        btn.disabled = false; btn.textContent = 'تحديث من المزوّدين';
+      });
+    };
+    $('wipe').onclick = function(){
+      if(!confirm('هيتمسح كل حاجة على الجهاز: المفاتيح والمحادثات. متأكد؟')) return;
+      Hub.storage.del('uaihub.v2.state'); Hub.storage.del('uaihub.v2.orfree');
+      location.reload();
+    };
+    $('send').onclick = function(){
+      if(Hub.chatService.isBusy()) Hub.chatService.stop(); else doSend();
+    };
+    var ta = $('input');
+    ta.addEventListener('input', autoGrow);
+    ta.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); doSend(); }
+    });
+    document.addEventListener('click', function(e){
+      var b = e.target.closest ? e.target.closest('.copy') : null;
+      if(!b) return;
+      var wrap = b.closest('.codewrap'), code = wrap ? wrap.querySelector('code') : null;
+      if(!code) return;
+      U.copyText(code.textContent).then(function(){ b.textContent = 'اتنسخ'; },
+        function(){ b.textContent = 'مش قادر'; });
+    });
+    var any = ['gemini','openrouter','custom'].some(function(p){ return Hub.keys.status(p); });
+    Hub.chats.current();
+    renderChatList();
+    setView(any ? 'chat' : 'keys');
+    if(!any){ U.toast('محتاج مفتاح واحد على الأقل'); }
+  }
+  return {init:init, setView:setView, renderChat:renderChat, renderChatList:renderChatList};
+})();
+
+document.addEventListener('DOMContentLoaded', function(){ Hub.ui.init(); });
+</script>
+</body>
+</html>
