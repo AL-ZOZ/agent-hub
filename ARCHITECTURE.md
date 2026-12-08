@@ -1,6 +1,6 @@
 # معمارية Ultimate AI Hub — النسخة الأولى (Prototype)
 
-الملف `agent-hub.html` هو التطبيق كله: HTML + CSS + JavaScript في ملف واحد، بدون build وبدون سيرفر.
+الملف `index.html` هو التطبيق كله: HTML + CSS + JavaScript في ملف واحد، بدون build وبدون سيرفر.
 لكن الكود مقسّم لطبقات صريحة، وكل طبقة بتتكلم مع اللي تحتها بس. الهدف إن النقل لـFlutter + Backend بعدين
 يكون نقل كود مش إعادة كتابة منطق.
 
