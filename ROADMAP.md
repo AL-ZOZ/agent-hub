@@ -15,6 +15,7 @@
 | مدير مفاتيح محلي + تحقق من المفتاح | مبني |
 | محادثات محفوظة على الجهاز | مبني |
 | نسخ كود + Markdown | مبني |
+| محرك تنسيق وكلاء (من 3 لـ 5 وكلاء، موديل لكل وكيل، مراجع بمعايير، تقرير مجمّع) | مبني — بيشتغل والتطبيق مفتوح بس |
 
 ## الخطوة اللي بعدها (لسه مش مبنية)
 
@@ -32,7 +33,7 @@
 | Agent Evolution Engine | بيئتين معزولتين + regression tests | ~$12/شهر |
 | Autonomous QA | بيئة تانية مستقلة عن التطوير | ~$12/شهر |
 | Security & Governance | حد أدنى: عزل حقيقي | ~$12/شهر |
-| Multi-Agent Orchestration | worker runtime | على نفس سيرفر الـbrain |
+| Multi-Agent Orchestration (نسخة سيرفر: تشغيل 24 ساعة وأدوات خارجية) | worker runtime + sandbox | على نفس سيرفر الـbrain |
 | MCP Servers | runtime بيشغّل processes | على نفس السيرفر |
 | Persistent Memory | Postgres + pgvector | Neon free plan |
 | Automation / Schedules | scheduler شغال 24 ساعة | ~$4–5/شهر |
