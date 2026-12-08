@@ -164,3 +164,64 @@ its author is trustworthy. That distinction is shown in the UI.
 
 External discovery beyond a URL you paste, signing, a real sandbox, and every
 runtime adapter except the two in-app ones.
+
+---
+
+## Multi-agent orchestration (`Hub.orchestrator`)
+
+A real coordination engine inside the single file. It is not a chat preset: every
+agent makes its own provider request with its own role prompt, its own model and
+its own result, and the engine persists the run.
+
+### Flow
+
+1. `decompose` — the manager agent gets the task and the list of team roles and
+   returns JSON: `criteria` (checkable acceptance criteria) plus `subtasks`
+   (`id`, `role`, `title`, `brief`, `deps`). If the reply is not valid JSON the
+   engine falls back to a mechanical split and says so in the timeline.
+2. `executePlan` — subtasks run in dependency waves; independent subtasks in the
+   same wave run in parallel. Each worker gets the original task, its own brief
+   and the results of the subtasks it depends on.
+3. `review` — the reviewer agent gets the criteria and every result and returns a
+   per-criterion `pass`/`fail` with evidence plus objections. Agreement between
+   agents is never acceptance: a result is accepted only when every criterion is
+   `pass` with evidence. An objection goes back to the manager, which orders
+   rework, and the rework is re-reviewed, up to the round cap.
+4. `merge` — the manager writes the final report (summary, contributions,
+   disagreements, assumptions, unverified, sources). If that call fails the
+   engine builds a mechanical report from the results instead of inventing one.
+
+### Hard caps (clamped in `setCaps`, cannot be exceeded)
+
+| Cap | Range | Default |
+|-----|-------|---------|
+| agents in the team | 1–5 | 4 |
+| subtasks per plan (`maxAgents`) | 1–5 | 4 |
+| review rounds | 0–3 | 2 |
+| requests per task | 3–40 | 12 |
+| tokens per agent reply | 200–4000 | 900 |
+| tokens per task | 500–20000 | 8000 |
+| time per request | 5–120 s | 45 s |
+| consecutive failures | 1–5 | 3 |
+
+Every cap is checked before and after each request. When one trips, the run stops
+and the report is marked partial with the cap that stopped it
+(`report.partial`, `report.stopKind`, `report.stopLabel`, and a summary that says
+the task did not finish). Failures are counted across all calls, so a model that
+keeps failing stops the run with the count that tripped it instead of letting the
+task finish quietly on partial results. `stop()` aborts the in-flight request
+through an `AbortController`; the aborted request is not retried.
+
+### State
+
+The team (agents, prompts, models, permissions, caps) is stored in
+`uaihub.v2.agents`; the last 12 runs (steps, results, usage per agent, review,
+report) are stored with the app state, so history survives a reload. Usage is
+counted per agent: requests and estimated tokens.
+
+### Not built
+
+No sandbox, no external tools, no 24/7 execution: the engine only runs while the
+app is open. No web search, so a report never claims sources it did not have. No
+provider-side JSON mode: plans and reviews are parsed defensively and fall back
+to mechanical behaviour.
