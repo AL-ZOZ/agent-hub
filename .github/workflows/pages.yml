@@ -1,0 +1,35 @@
+# GitHub Pages deploy for the bundled /app/ build.
+#
+# NOT ENABLED. The workflow is committed disabled on purpose: nobody has watched
+# it run, so nothing here may claim CI is deploying. To turn it on, delete the
+# `if: false` line below, push, and watch the first run in the Actions tab.
+# Until then app/index.html is committed by hand from `npm run build:pages`.
+name: pages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'vite.config.mjs'
+      - 'build.mjs'
+      - 'scripts/**'
+jobs:
+  build:
+    if: false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci || npm install
+      - run: npm run build:pages
+      - run: cp dist-pages/index.html app/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app
