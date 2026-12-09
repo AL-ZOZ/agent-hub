@@ -10,9 +10,10 @@
     "build:pages": "TARGET=pages vite build && node scripts/postbuild.mjs pages",
     "build:file": "TARGET=file vite build && node scripts/postbuild.mjs file",
     "build:all": "npm run build:pages && npm run build:file",
-    "test": "node test/run-all.mjs"
+    "lint": "eslint src build.mjs scripts"
   },
   "devDependencies": {
+    "eslint": "^9.39.5",
     "vite": "^5.4.0",
     "vite-plugin-singlefile": "^2.0.2"
   }
