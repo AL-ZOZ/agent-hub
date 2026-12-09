@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IcqIQsvrPodkuoS6vrWOsZ7l3yM+DQPD8acOSEpISFE='; style-src 'unsafe-inline'; img-src data: https:; connect-src 'self' https://openrouter.ai https://generativelanguage.googleapis.com http://localhost:* http://127.0.0.1:*; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src blob:; manifest-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+JtLOuRY0UfYlAEVA+Yo1ZrW3tTor3LiZtRj0HykiCQ='; style-src 'unsafe-inline'; img-src data: https:; connect-src 'self' https://openrouter.ai https://generativelanguage.googleapis.com http://localhost:* http://127.0.0.1:*; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src blob:; manifest-src 'none'">
 <meta name="description" content="Agent Hub - chat and a small agent team on free models with your own key. One file, no server.">
 <title>Agent Hub</title>
 <style>
@@ -508,6 +508,14 @@ Hub.util = (function(){
   function now(){ return Date.now(); }
   function fmtDate(ts){ try{ return new Date(ts).toLocaleString('ar-EG',
     {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
+  /* One place that turns anything thrown into display text. Every surface uses this
+     instead of building its own string, so the wording cannot drift surface by surface. */
+  function errorText(e, fallback){
+    var m = '';
+    try{ m = (e && e.message) ? String(e.message) : (e == null ? '' : String(e)); }catch(_){ m = ''; }
+    if(m && m.trim()) return m;
+    return fallback == null ? 'خطأ غير معروف' : String(fallback);
+  }
   function toast(msg){ var t=document.createElement('div'); t.className='toast'; t.textContent=msg;
     /* In the flow of the visible view's scroll area, not a fixed overlay, so it never
        covers a page title and never moves the view's own box. */
@@ -529,7 +537,7 @@ Hub.util = (function(){
       });
     }
   }
-  return {esc:esc, uid:uid, now:now, fmtDate:fmtDate, toast:toast, copyText:copyText, CHECKED:CHECKED};
+  return {esc:esc, uid:uid, now:now, fmtDate:fmtDate, toast:toast, errorText:errorText, copyText:copyText, CHECKED:CHECKED};
 })();
 
 /* ---------------- markdown (own mini renderer, escapes first) ---------------- */
@@ -632,7 +640,7 @@ Hub.sandbox = (function(){
         try{ URL.revokeObjectURL(url); }catch(e){}
         res(v);
       }
-      try{ w = new Worker(url); }catch(e){ finish({ok:null, why:'الـworker اترفض: ' + String((e && e.message) || e)}); return; }
+      try{ w = new Worker(url); }catch(e){ finish({ok:null, why:'الـworker اترفض: ' + Hub.util.errorText(e)}); return; }
       w.onmessage = function(ev){ finish({ok: !!(ev.data && ev.data.ok), err:(ev.data && ev.data.err) || null}); };
       w.onerror = function(){ finish({ok:false, why:'خطأ في الـworker'}); };
       timer = setTimeout(function(){ finish({ok:false, why:'تجاوز الوقت'}); }, TIMEOUT);
@@ -791,7 +799,7 @@ Hub.keys = (function(){
       lastErr = '';
       return true;
     }, function(err){
-      lastErr = 'فشل التشفير: ' + String((err && err.message) || err).slice(0, 80);
+      lastErr = 'فشل التشفير: ' + Hub.util.errorText(err).slice(0, 80);
       return false;
     });
   }
@@ -1233,7 +1241,7 @@ Hub.catalog = (function(){
   }
   /* Arabic message per failure kind, so the UI never shows a raw status code alone */
   function arMsg(err){
-    var st = statusOf(err), m = String((err && err.message) || err || '');
+    var st = statusOf(err), m = Hub.util.errorText(err, '');
     if(st === 401 || st === 403) return 'المفتاح مرفوض أو منتهي (' + st + '). راجع المفتاح في تبويب المفاتيح.';
     if(st === 404) return 'المسار مش موجود عند المزوّد (404). غالبًا الـAPI اتغيّر.';
     if(st === 429) return 'المزوّد رافض بسبب حد الطلبات (429). استنى شوية وجرّب تاني.';
@@ -1470,7 +1478,7 @@ Hub.chatService = (function(){
         if(!bot.content.trim()){
           chat.messages = chat.messages.filter(function(x){ return x !== bot; });
         } else { bot.done = true; }
-        var msg = aborted ? 'وقفت الرد بنفسي.' : (err && err.message ? err.message : String(err));
+        var msg = aborted ? 'وقفت الرد بنفسي.' : Hub.util.errorText(err);
         chat.messages.push({role:'error', content:msg, ts:Hub.util.now()});
         Hub.chats.save();
         hooks.onError(msg, chat);
@@ -1636,7 +1644,7 @@ Hub.registry = (function(){
     }).catch(function(e){
       error = (location.protocol === 'file:')
         ? 'مقدرتش أقرا registry.json من ملف محلي (كروم بيمنع fetch من file://). افتح التطبيق من اللينك المستضاف عشان السجل يتحمّل.'
-        : ('السجل مش اتحمّل: ' + (e && e.message ? e.message : e));
+        : ('السجل مش اتحمّل: ' + Hub.util.errorText(e));
       return null;
     }).then(function(r){ inflight = null; return r; });
     return inflight;
@@ -1965,9 +1973,9 @@ Hub.registry = (function(){
       });
     }).catch(function(e){
       var all = imports().filter(function(x){ return x.id !== id; });
-      all.push({id: id, name: name || u, url: u, trusted: false, at: Hub.util.now(), modules: [], error: (e && e.message) || 'فشل'});
+      all.push({id: id, name: name || u, url: u, trusted: false, at: Hub.util.now(), modules: [], error: Hub.util.errorText(e, 'فشل')});
       saveImports(all);
-      return fail('مستوردش: ' + ((e && e.message) || 'خطأ شبكة'));
+      return fail('مستوردش: ' + Hub.util.errorText(e, 'خطأ شبكة'));
     });
   }
 
@@ -2238,7 +2246,7 @@ Hub.orchestrator = (function(){
       logCall(run, {at:U.now(), label:label, agentId:agent.id, agent:agent.name, role:agent.role,
                     provider:agent.model.provider, model:agent.model.name, modelId:agent.model.id,
                     ok:false, ms:((new Date()).getTime() - t0), input:String(full).slice(0, 8000), output:'',
-                    error:String(err && err.message || err).slice(0, 400),
+                    error:U.errorText(err).slice(0, 400),
                     tokens:{total:0, source:'none'}});
       if(timedOut){
         var eo = new Error('الطلب عدّى الوقت المسموح (' + Math.round(tmo / 1000) + ' ثانية) واتلغى');
@@ -2255,13 +2263,13 @@ Hub.orchestrator = (function(){
       return txt;
     }, function(err){
       if(err && err.cap) throw err;
-      if(run.stopped || (err && (err.name === 'AbortError' || /abort/i.test(String(err && err.message || ''))))) throw err;
+      if(run.stopped || (err && (err.name === 'AbortError' || /abort/i.test(U.errorText(err, ''))))) throw err;
       var code = err && err.status;
-      var rate = code === 429 || /rate|limit|quota|too many/i.test(String(err && err.message || ''));
+      var rate = code === 429 || /rate|limit|quota|too many/i.test(U.errorText(err, ''));
       if(tries < 2 && (rate || !code || code >= 500)){
         var raMs = (err && err.retryAfter) ? Math.min(Number(err.retryAfter) * 1000, 15000) : 0;
         var wait = raMs || Math.min(900 * Math.pow(2, tries) + Math.floor(Math.random() * 400), 8000);
-        step(run, agent, 'retry', 'محاولة ' + (tries + 2) + ' بعد ' + Math.round(wait / 100) / 10 + ' ثانية: ' + String(err && err.message || err).slice(0, 100));
+        step(run, agent, 'retry', 'محاولة ' + (tries + 2) + ' بعد ' + Math.round(wait / 100) / 10 + ' ثانية: ' + U.errorText(err).slice(0, 100));
         return delay(wait).then(function(){ return withRetry(run, agent, userText, label, tries + 1); });
       }
       run.failures = (run.failures || 0) + 1;
@@ -2338,11 +2346,11 @@ Hub.orchestrator = (function(){
       persist(run);
     }, function(err){
       var rec = {sub:sub.id, role:agent.role, agent:agent.name, model:agent.model ? agent.model.name : '',
-                 text:'', ok:false, error:String(err && err.message || err), at:U.now()};
+                 text:'', ok:false, error:U.errorText(err), at:U.now()};
       var i = -1;
       run.results.forEach(function(x, k){ if(x.sub === sub.id) i = k; });
       if(i >= 0) run.results[i] = rec; else run.results.push(rec);
-      step(run, agent, 'fail', 'فشلت ' + sub.id + ': ' + String(err && err.message || err).slice(0, 140));
+      step(run, agent, 'fail', 'فشلت ' + sub.id + ': ' + U.errorText(err).slice(0, 140));
       persist(run);
       if(err && err.cap) throw err;
     });
@@ -2454,7 +2462,7 @@ Hub.orchestrator = (function(){
       };
       step(run, mgr, 'merge', 'التقرير النهائي اتجمع من ' + run.results.filter(function(r){ return r.ok; }).length + ' نتيجة.');
     }, function(err){
-      run.report = mechanicalReport(run, 'طلب التجميع فشل: ' + String(err && err.message || err).slice(0, 120));
+      run.report = mechanicalReport(run, 'طلب التجميع فشل: ' + U.errorText(err).slice(0, 120));
     });
   }
 
@@ -2543,7 +2551,7 @@ Hub.orchestrator = (function(){
         persist(run);
       })
       .catch(function(e){
-        var msg = String(e && e.message || e);
+        var msg = U.errorText(e);
         if(e && e.cap){
           run.status = 'stopped';
           run.stopReason = {kind: e.capKind || 'requests', detail: msg};
@@ -2714,7 +2722,7 @@ Hub.orchestrator = (function(){
       document.body.appendChild(a); a.click();
       setTimeout(function(){ try{ URL.revokeObjectURL(a.href); a.remove(); }catch(e){} }, 1500);
       return {ok:true, name:name, bytes:text.length, sample:text.slice(0, 200)};
-    }catch(e){ return {ok:false, msg:String(e && e.message || e)}; }
+    }catch(e){ return {ok:false, msg:U.errorText(e)}; }
   }
   function previewExport(id, fmt){
     var run = runById(id);
@@ -2772,7 +2780,7 @@ Hub.orchestrator = (function(){
         persist(run);
       })
       .catch(function(e){
-        var msg = String(e && e.message || e);
+        var msg = U.errorText(e);
         if(e && e.cap){ run.status = 'stopped'; run.stopReason = {kind: e.capKind || 'requests', detail: msg}; }
         else if(run.stopped){ run.status = 'stopped'; run.stopReason = {kind:'manual', detail:'اتوقفت بأمر منك'}; }
         else { run.status = 'failed'; run.error = msg; run.stopReason = {kind:'error', detail:msg.slice(0, 160)}; }
@@ -2856,7 +2864,7 @@ Hub.orchestrator = (function(){
         store(pr, 'prose');
       });
     }, function(err){
-      run.independent = {skipped:true, why:'طلب التقييم المستقل فشل: ' + String(err && err.message || err).slice(0, 120), model:cand.model.name};
+      run.independent = {skipped:true, why:'طلب التقييم المستقل فشل: ' + U.errorText(err).slice(0, 120), model:cand.model.name};
       step(run, cand, 'note', run.independent.why);
     });
   }
@@ -2988,7 +2996,7 @@ Hub.orchestrator = (function(){
         }
         return out;
       }, function(err){
-        var msg = String(err && err.message || err).slice(0, 140);
+        var msg = U.errorText(err).slice(0, 140);
         if(!(err && err.cap) && n < JUDGE_ATTEMPTS){
           return new Promise(function(r){ setTimeout(r, 1500); }).then(function(){ return attempt(n + 1); });
         }
@@ -3090,7 +3098,7 @@ Hub.orchestrator = (function(){
           });
           });
         }, function(err){
-          var msg = String(err && err.message || err).slice(0, 160);
+          var msg = U.errorText(err).slice(0, 160);
           if(err && err.cap){ res.stopped = msg; run.stopped = true; return; }
           item.ms = (new Date()).getTime() - t0;
           item.final = 'inconclusive';
@@ -3574,7 +3582,7 @@ Hub.ui = (function(){
         .then(function(x){
           if(!x.ok) throw new Error((x.j.error && x.j.error.message) || 'HTTP error');
           setNote('kt-gemini', 'المفتاح شغال. Google راجعة ' + ((x.j.models || []).length) + ' موديل متاح للحساب ده.', 'ok');
-        }).catch(function(e){ setNote('kt-gemini', 'المفتاح مش شغال: ' + e.message, 'err'); });
+        }).catch(function(e){ setNote('kt-gemini', 'المفتاح مش شغال: ' + U.errorText(e), 'err'); });
     }
     if(p === 'openrouter'){
       var k2 = Hub.keys.get('openrouter');
@@ -3591,7 +3599,7 @@ Hub.ui = (function(){
           }
           bits.push(d.is_free_tier ? 'الحساب لسه من غير كريدت مشترية.' : 'الحساب فيه كريدت مشترية.');
           setNote('kt-openrouter', bits.join(' '), 'ok');
-        }).catch(function(e){ setNote('kt-openrouter', 'المفتاح مش شغال: ' + e.message, 'err'); });
+        }).catch(function(e){ setNote('kt-openrouter', 'المفتاح مش شغال: ' + U.errorText(e), 'err'); });
     }
     if(p === 'custom'){
       var c = Hub.keys.get('custom');
@@ -3600,7 +3608,7 @@ Hub.ui = (function(){
       Hub.catalog.adapter('custom').listModels().then(function(list){
         setNote('kt-custom', 'السيرفر رد بـ' + list.length + ' موديل: ' + list.slice(0,6).map(function(m){ return m.id; }).join(', '), 'ok');
         Hub.catalog.refresh(['custom']).then(function(){ renderExplorer(); });
-      }, function(e){ setNote('kt-custom', 'مش قادر أوصل: ' + e.message, 'err'); });
+      }, function(e){ setNote('kt-custom', 'مش قادر أوصل: ' + U.errorText(e), 'err'); });
     }
   }
 
@@ -4174,7 +4182,7 @@ Hub.ui = (function(){
     btn.disabled = true;
     if(kind === 'installdeps'){
       var deps = (m.dependencies || []).map(function(d){ return d.id; }).filter(function(x){ return !R.installedVersion(x); });
-      var done = 0, msgs = [];
+      done = 0; var msgs = [];
       deps.reduce(function(chain, x){
         return chain.then(function(){ return R.install(x).then(function(r){ if(r.ok) done++; else msgs.push(r.msg); }); });
       }, Promise.resolve()).then(function(){
@@ -4201,7 +4209,7 @@ Hub.ui = (function(){
       renderModules();
     }, function(e){
       btn.disabled = false;
-      U.toast('✕ ' + (e && e.message ? e.message : e));
+      U.toast('✕ ' + U.errorText(e));
       renderModules();
     });
   }
@@ -4414,7 +4422,7 @@ Hub.ui = (function(){
           if(st) st.textContent = 'خلص: ' + r.passed + '/' + (r.passed + r.failed) + ' ناجح · ' + r.unjudged + ' من غير حكم · ' +
             r.tokens.work + ' توكن شغل + ' + r.tokens.judge + ' تحكيم · ' + Math.round(r.ms / 1000) + 'ث' + (r.stopped ? ' · اتوقف: ' + r.stopped : '');
           renderBench();
-        }, function(e){ if(st) st.textContent = 'فشل: ' + String(e && e.message || e); });
+        }, function(e){ if(st) st.textContent = 'فشل: ' + U.errorText(e); });
       });
     }
     var t = Hub.orchestrator.team();
