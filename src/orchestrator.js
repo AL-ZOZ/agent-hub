@@ -232,7 +232,7 @@ Hub.orchestrator = (function(){
       logCall(run, {at:U.now(), label:label, agentId:agent.id, agent:agent.name, role:agent.role,
                     provider:agent.model.provider, model:agent.model.name, modelId:agent.model.id,
                     ok:false, ms:((new Date()).getTime() - t0), input:String(full).slice(0, 8000), output:'',
-                    error:String(err && err.message || err).slice(0, 400),
+                    error:U.errorText(err).slice(0, 400),
                     tokens:{total:0, source:'none'}});
       if(timedOut){
         var eo = new Error('الطلب عدّى الوقت المسموح (' + Math.round(tmo / 1000) + ' ثانية) واتلغى');
@@ -249,13 +249,13 @@ Hub.orchestrator = (function(){
       return txt;
     }, function(err){
       if(err && err.cap) throw err;
-      if(run.stopped || (err && (err.name === 'AbortError' || /abort/i.test(String(err && err.message || ''))))) throw err;
+      if(run.stopped || (err && (err.name === 'AbortError' || /abort/i.test(U.errorText(err, ''))))) throw err;
       var code = err && err.status;
-      var rate = code === 429 || /rate|limit|quota|too many/i.test(String(err && err.message || ''));
+      var rate = code === 429 || /rate|limit|quota|too many/i.test(U.errorText(err, ''));
       if(tries < 2 && (rate || !code || code >= 500)){
         var raMs = (err && err.retryAfter) ? Math.min(Number(err.retryAfter) * 1000, 15000) : 0;
         var wait = raMs || Math.min(900 * Math.pow(2, tries) + Math.floor(Math.random() * 400), 8000);
-        step(run, agent, 'retry', 'محاولة ' + (tries + 2) + ' بعد ' + Math.round(wait / 100) / 10 + ' ثانية: ' + String(err && err.message || err).slice(0, 100));
+        step(run, agent, 'retry', 'محاولة ' + (tries + 2) + ' بعد ' + Math.round(wait / 100) / 10 + ' ثانية: ' + U.errorText(err).slice(0, 100));
         return delay(wait).then(function(){ return withRetry(run, agent, userText, label, tries + 1); });
       }
       run.failures = (run.failures || 0) + 1;
@@ -332,11 +332,11 @@ Hub.orchestrator = (function(){
       persist(run);
     }, function(err){
       var rec = {sub:sub.id, role:agent.role, agent:agent.name, model:agent.model ? agent.model.name : '',
-                 text:'', ok:false, error:String(err && err.message || err), at:U.now()};
+                 text:'', ok:false, error:U.errorText(err), at:U.now()};
       var i = -1;
       run.results.forEach(function(x, k){ if(x.sub === sub.id) i = k; });
       if(i >= 0) run.results[i] = rec; else run.results.push(rec);
-      step(run, agent, 'fail', 'فشلت ' + sub.id + ': ' + String(err && err.message || err).slice(0, 140));
+      step(run, agent, 'fail', 'فشلت ' + sub.id + ': ' + U.errorText(err).slice(0, 140));
       persist(run);
       if(err && err.cap) throw err;
     });
@@ -448,7 +448,7 @@ Hub.orchestrator = (function(){
       };
       step(run, mgr, 'merge', 'التقرير النهائي اتجمع من ' + run.results.filter(function(r){ return r.ok; }).length + ' نتيجة.');
     }, function(err){
-      run.report = mechanicalReport(run, 'طلب التجميع فشل: ' + String(err && err.message || err).slice(0, 120));
+      run.report = mechanicalReport(run, 'طلب التجميع فشل: ' + U.errorText(err).slice(0, 120));
     });
   }
 
@@ -537,7 +537,7 @@ Hub.orchestrator = (function(){
         persist(run);
       })
       .catch(function(e){
-        var msg = String(e && e.message || e);
+        var msg = U.errorText(e);
         if(e && e.cap){
           run.status = 'stopped';
           run.stopReason = {kind: e.capKind || 'requests', detail: msg};
@@ -708,7 +708,7 @@ Hub.orchestrator = (function(){
       document.body.appendChild(a); a.click();
       setTimeout(function(){ try{ URL.revokeObjectURL(a.href); a.remove(); }catch(e){} }, 1500);
       return {ok:true, name:name, bytes:text.length, sample:text.slice(0, 200)};
-    }catch(e){ return {ok:false, msg:String(e && e.message || e)}; }
+    }catch(e){ return {ok:false, msg:U.errorText(e)}; }
   }
   function previewExport(id, fmt){
     var run = runById(id);
@@ -766,7 +766,7 @@ Hub.orchestrator = (function(){
         persist(run);
       })
       .catch(function(e){
-        var msg = String(e && e.message || e);
+        var msg = U.errorText(e);
         if(e && e.cap){ run.status = 'stopped'; run.stopReason = {kind: e.capKind || 'requests', detail: msg}; }
         else if(run.stopped){ run.status = 'stopped'; run.stopReason = {kind:'manual', detail:'اتوقفت بأمر منك'}; }
         else { run.status = 'failed'; run.error = msg; run.stopReason = {kind:'error', detail:msg.slice(0, 160)}; }
@@ -850,7 +850,7 @@ Hub.orchestrator = (function(){
         store(pr, 'prose');
       });
     }, function(err){
-      run.independent = {skipped:true, why:'طلب التقييم المستقل فشل: ' + String(err && err.message || err).slice(0, 120), model:cand.model.name};
+      run.independent = {skipped:true, why:'طلب التقييم المستقل فشل: ' + U.errorText(err).slice(0, 120), model:cand.model.name};
       step(run, cand, 'note', run.independent.why);
     });
   }
@@ -982,7 +982,7 @@ Hub.orchestrator = (function(){
         }
         return out;
       }, function(err){
-        var msg = String(err && err.message || err).slice(0, 140);
+        var msg = U.errorText(err).slice(0, 140);
         if(!(err && err.cap) && n < JUDGE_ATTEMPTS){
           return new Promise(function(r){ setTimeout(r, 1500); }).then(function(){ return attempt(n + 1); });
         }
@@ -1084,7 +1084,7 @@ Hub.orchestrator = (function(){
           });
           });
         }, function(err){
-          var msg = String(err && err.message || err).slice(0, 160);
+          var msg = U.errorText(err).slice(0, 160);
           if(err && err.cap){ res.stopped = msg; run.stopped = true; return; }
           item.ms = (new Date()).getTime() - t0;
           item.final = 'inconclusive';
