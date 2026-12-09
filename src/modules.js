@@ -147,7 +147,7 @@ Hub.registry = (function(){
     }).catch(function(e){
       error = (location.protocol === 'file:')
         ? 'مقدرتش أقرا registry.json من ملف محلي (كروم بيمنع fetch من file://). افتح التطبيق من اللينك المستضاف عشان السجل يتحمّل.'
-        : ('السجل مش اتحمّل: ' + (e && e.message ? e.message : e));
+        : ('السجل مش اتحمّل: ' + Hub.util.errorText(e));
       return null;
     }).then(function(r){ inflight = null; return r; });
     return inflight;
@@ -476,9 +476,9 @@ Hub.registry = (function(){
       });
     }).catch(function(e){
       var all = imports().filter(function(x){ return x.id !== id; });
-      all.push({id: id, name: name || u, url: u, trusted: false, at: Hub.util.now(), modules: [], error: (e && e.message) || 'فشل'});
+      all.push({id: id, name: name || u, url: u, trusted: false, at: Hub.util.now(), modules: [], error: Hub.util.errorText(e, 'فشل')});
       saveImports(all);
-      return fail('مستوردش: ' + ((e && e.message) || 'خطأ شبكة'));
+      return fail('مستوردش: ' + Hub.util.errorText(e, 'خطأ شبكة'));
     });
   }
 
