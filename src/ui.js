@@ -337,7 +337,7 @@ Hub.ui = (function(){
         .then(function(x){
           if(!x.ok) throw new Error((x.j.error && x.j.error.message) || 'HTTP error');
           setNote('kt-gemini', 'المفتاح شغال. Google راجعة ' + ((x.j.models || []).length) + ' موديل متاح للحساب ده.', 'ok');
-        }).catch(function(e){ setNote('kt-gemini', 'المفتاح مش شغال: ' + e.message, 'err'); });
+        }).catch(function(e){ setNote('kt-gemini', 'المفتاح مش شغال: ' + U.errorText(e), 'err'); });
     }
     if(p === 'openrouter'){
       var k2 = Hub.keys.get('openrouter');
@@ -354,7 +354,7 @@ Hub.ui = (function(){
           }
           bits.push(d.is_free_tier ? 'الحساب لسه من غير كريدت مشترية.' : 'الحساب فيه كريدت مشترية.');
           setNote('kt-openrouter', bits.join(' '), 'ok');
-        }).catch(function(e){ setNote('kt-openrouter', 'المفتاح مش شغال: ' + e.message, 'err'); });
+        }).catch(function(e){ setNote('kt-openrouter', 'المفتاح مش شغال: ' + U.errorText(e), 'err'); });
     }
     if(p === 'custom'){
       var c = Hub.keys.get('custom');
@@ -363,7 +363,7 @@ Hub.ui = (function(){
       Hub.catalog.adapter('custom').listModels().then(function(list){
         setNote('kt-custom', 'السيرفر رد بـ' + list.length + ' موديل: ' + list.slice(0,6).map(function(m){ return m.id; }).join(', '), 'ok');
         Hub.catalog.refresh(['custom']).then(function(){ renderExplorer(); });
-      }, function(e){ setNote('kt-custom', 'مش قادر أوصل: ' + e.message, 'err'); });
+      }, function(e){ setNote('kt-custom', 'مش قادر أوصل: ' + U.errorText(e), 'err'); });
     }
   }
 
@@ -937,7 +937,7 @@ Hub.ui = (function(){
     btn.disabled = true;
     if(kind === 'installdeps'){
       var deps = (m.dependencies || []).map(function(d){ return d.id; }).filter(function(x){ return !R.installedVersion(x); });
-      var done = 0, msgs = [];
+      done = 0; var msgs = [];
       deps.reduce(function(chain, x){
         return chain.then(function(){ return R.install(x).then(function(r){ if(r.ok) done++; else msgs.push(r.msg); }); });
       }, Promise.resolve()).then(function(){
@@ -964,7 +964,7 @@ Hub.ui = (function(){
       renderModules();
     }, function(e){
       btn.disabled = false;
-      U.toast('✕ ' + (e && e.message ? e.message : e));
+      U.toast('✕ ' + U.errorText(e));
       renderModules();
     });
   }
@@ -1177,7 +1177,7 @@ Hub.ui = (function(){
           if(st) st.textContent = 'خلص: ' + r.passed + '/' + (r.passed + r.failed) + ' ناجح · ' + r.unjudged + ' من غير حكم · ' +
             r.tokens.work + ' توكن شغل + ' + r.tokens.judge + ' تحكيم · ' + Math.round(r.ms / 1000) + 'ث' + (r.stopped ? ' · اتوقف: ' + r.stopped : '');
           renderBench();
-        }, function(e){ if(st) st.textContent = 'فشل: ' + String(e && e.message || e); });
+        }, function(e){ if(st) st.textContent = 'فشل: ' + U.errorText(e); });
       });
     }
     var t = Hub.orchestrator.team();
