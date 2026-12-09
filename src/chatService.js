@@ -83,7 +83,7 @@ Hub.chatService = (function(){
         if(!bot.content.trim()){
           chat.messages = chat.messages.filter(function(x){ return x !== bot; });
         } else { bot.done = true; }
-        var msg = aborted ? 'وقفت الرد بنفسي.' : (err && err.message ? err.message : String(err));
+        var msg = aborted ? 'وقفت الرد بنفسي.' : Hub.util.errorText(err);
         chat.messages.push({role:'error', content:msg, ts:Hub.util.now()});
         Hub.chats.save();
         hooks.onError(msg, chat);
