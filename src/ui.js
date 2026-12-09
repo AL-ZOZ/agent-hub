@@ -460,6 +460,7 @@ Hub.ui = (function(){
         'وتقدر تكمل من أول خطوة مش خالصة.<div class="acts" style="margin-top:6px">' +
         '<button class="btn small primary" data-resume="' + esc(run.id) + '">استكمل المهمة</button></div></div>';
     }
+    banner += budgetBanner;
     $('runtimeline').innerHTML = banner +
       '<div class="note"><b>الحالة:</b> ' + esc(st) + ' · ' + run.usage.requests + '/' + run.caps.maxRequests + ' طلب · ' +
       esc(Hub.orchestrator.tokenLine(run)) + ' · ' + run.models + ' موديل مختلف' +
