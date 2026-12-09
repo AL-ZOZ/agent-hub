@@ -1,6 +1,6 @@
 /* Recomputes the CSP script hash from whatever Vite inlined, so the hash can
    never drift from the code, and drops type="module" for the file:// target. */
-import { readFileSync, writeFileSync, renameSync, rmSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 const target = process.argv[2] === 'file' ? 'file' : 'pages';
