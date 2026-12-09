@@ -104,7 +104,7 @@ Hub.keys = (function(){
       lastErr = '';
       return true;
     }, function(err){
-      lastErr = 'فشل التشفير: ' + String((err && err.message) || err).slice(0, 80);
+      lastErr = 'فشل التشفير: ' + Hub.util.errorText(err).slice(0, 80);
       return false;
     });
   }
