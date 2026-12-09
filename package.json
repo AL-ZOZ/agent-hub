@@ -1,0 +1,19 @@
+{
+  "name": "agent-hub",
+  "private": true,
+  "version": "0.6.0",
+  "type": "module",
+  "description": "Agent Hub - one-file Arabic chat + small agent team on free models, with your own key.",
+  "scripts": {
+    "build": "node build.mjs",
+    "build:single": "node build.mjs",
+    "build:pages": "TARGET=pages vite build && node scripts/postbuild.mjs pages",
+    "build:file": "TARGET=file vite build && node scripts/postbuild.mjs file",
+    "build:all": "npm run build:pages && npm run build:file",
+    "test": "node test/run-all.mjs"
+  },
+  "devDependencies": {
+    "vite": "^5.4.0",
+    "vite-plugin-singlefile": "^2.0.2"
+  }
+}
