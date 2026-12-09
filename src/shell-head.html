@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OjhfZ3Zx/4Jnd/nG49jaoAjPH3vuuMNu9a4zkLu0rFs='; style-src 'unsafe-inline'; img-src data: https:; connect-src 'self' https://openrouter.ai https://generativelanguage.googleapis.com http://localhost:* http://127.0.0.1:*; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src blob:; manifest-src 'none'">
+<meta name="description" content="Agent Hub - chat and a small agent team on free models with your own key. One file, no server.">
+<title>Agent Hub</title>
+<style>
+:root{
+  --bg:#0a0e14; --panel:#111925; --panel2:#18222f; --line:#243040;
+  --txt:#e9eff7; --dim:#93a2b6; --accent:#2dd4bf; --accent2:#7c8cf8;
+  --danger:#fb7185; --warn:#fbbf24; --ok:#34d399;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{background:var(--bg);color:var(--txt);overflow-x:hidden;
+  font-family:"Noto Naskh Arabic","Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;
+  font-size:15px;line-height:1.65}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:0;overflow:hidden}
+button{font-family:inherit;font-size:14px;color:var(--txt);background:var(--panel2);
+  border:1px solid var(--line);border-radius:12px;padding:9px 12px;cursor:pointer}
+input,textarea,select{font-family:inherit;font-size:15px;color:var(--txt);background:var(--panel2);
+  border:1px solid var(--line);border-radius:12px;padding:11px 12px;width:100%;outline:none}
+input:focus,textarea:focus{border-color:var(--accent)}
+.hidden{display:none !important}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;direction:ltr;text-align:left;unicode-bidi:isolate}
+
+/* shell */
+#topbar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:10px 12px;
+  padding-top:calc(10px + env(safe-area-inset-top));
+  background:rgba(10,14,20,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+#topbar .icon{width:38px;height:38px;flex:0 0 auto;padding:0;display:flex;align-items:center;
+  justify-content:center;font-size:17px}
+#topbar .titles{flex:1 1 auto;min-width:0}
+#viewtitle{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.subline{display:flex;align-items:center;gap:7px;margin-top:2px;min-width:0}
+#modelchip{display:inline-flex;align-items:center;gap:6px;max-width:100%;margin-top:2px;
+  background:transparent;border:none;padding:0;font-size:12px;color:var(--accent)}
+#modelchip .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:0 0 auto}
+#modelchip .mname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;max-width:46vw}
+.badge-free{font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid rgba(45,212,191,.4);
+  color:var(--accent);background:rgba(45,212,191,.08);flex:0 0 auto}
+#tabbar{flex:0 0 auto;display:flex;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line);background:var(--panel)}
+#tabbar button{flex:1 1 0;min-width:0;border:none;background:transparent;color:var(--dim);
+  font-size:11.5px;padding:6px 2px;border-radius:10px;display:flex;flex-direction:column;
+  align-items:center;gap:3px}
+#tabbar button .ico{width:19px;height:19px;display:block;color:currentColor}
+#tabbar button{overflow:hidden}
+#tabbar button.on{color:var(--txt);background:var(--panel2)}
+.view{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.pad{overflow-y:auto;padding:14px 12px calc(28px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+h1{font-size:20px;margin:2px 0 6px}
+h2{font-size:15.5px;margin:20px 0 8px}
+h3{font-size:14px;margin:14px 0 6px}
+p{margin:0 0 10px}
+.sub{color:var(--dim);font-size:13px}
+.warn{border:1px solid rgba(251,191,36,.35);background:rgba(251,191,36,.08);color:#fde68a;
+  border-radius:12px;padding:10px 12px;font-size:12.5px;margin:10px 0}
+.rule{border:1px solid rgba(124,140,248,.35);background:rgba(124,140,248,.08);color:#c7cdfb;
+  border-radius:12px;padding:10px 12px;font-size:12.5px;margin:10px 0}
+.okbox{border:1px solid rgba(52,211,153,.35);background:rgba(52,211,153,.08);color:#a7f3d0;
+  border-radius:12px;padding:10px 12px;font-size:12.5px;margin:10px 0}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:12px;margin:10px 0}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.card-head .nm{font-size:14.5px;font-weight:600}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.card .row{justify-content:flex-start}
+.card .row .btn{flex:0 1 auto}
+.btn{flex:1 1 auto;min-width:0}
+.btn.primary{background:linear-gradient(180deg,#2dd4bf,#1aa89a);border-color:#1aa89a;color:#04211d;font-weight:700}
+.btn.wide{width:100%;flex:none}
+.btn.danger{background:transparent;border-color:rgba(251,113,133,.4);color:var(--danger)}
+.btn.small{font-size:12.5px;padding:7px 10px;flex:0 0 auto}
+.lbl{display:block;font-size:12.5px;color:var(--dim);margin:10px 0 6px}
+.field{display:flex;gap:6px;align-items:center}
+.field input{flex:1 1 auto;min-width:0}
+.field button{flex:0 0 auto;font-size:12.5px;padding:9px 10px}
+.note{font-size:11.5px;color:var(--dim);margin-top:8px}
+.est{margin:8px 0 4px;padding:10px 11px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-size:12.5px;line-height:1.75}
+.est .estbig{font-weight:700;font-size:13px;margin-bottom:2px}
+.est .estline{color:var(--dim);font-size:12px}
+.est .estwarn{margin-top:6px;padding:6px 8px;border-radius:9px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.45);color:#fca5a5;font-weight:700;font-size:12px;line-height:1.7}
+.est .estnote{color:var(--dim);font-size:11px;margin-top:5px}
+.wel{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(4,7,12,.82)}
+.wel.hidden{display:none}
+.welcard{max-width:420px;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.welcard h2{margin:0 0 10px;font-size:19px}
+.welcard p{margin:0 0 9px;font-size:13px;line-height:1.8;color:var(--txt)}
+.links{font-size:12px;color:var(--dim);margin-top:14px;display:flex;flex-direction:column;gap:6px}
+.links a{color:var(--accent2);text-decoration:none;word-break:break-all}
+.tag{font-size:10.5px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);
+  color:var(--dim);flex:0 0 auto}
+.tag.live{color:var(--ok);border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.08)}
+.tag.static{color:var(--warn);border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.08)}
+.tag.off{color:var(--dim)}
+.state-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+.state-dot.on{background:var(--ok)} .state-dot.off{background:#54637a}
+
+/* model rows */
+.mlist{display:flex;flex-direction:column;gap:8px}
+.mrow{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border:1px solid var(--line);
+  border-radius:12px;background:var(--panel);text-align:right;width:100%}
+.mrow .mtext{flex:1 1 auto;min-width:0}
+.mrowhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mrow .mtitle{font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
+.mrow .mid{font-size:11px;color:var(--dim);direction:ltr;text-align:left;overflow-wrap:anywhere}
+.mrow .mtags{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.mrow.sel{border-color:var(--accent);background:rgba(45,212,191,.07)}
+.mrow .rbtn{font-size:12px;padding:6px 10px}
+
+/* chat */
+.msgs{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:12px 12px 6px;
+  display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
+.msg{max-width:100%;border-radius:14px;padding:9px 12px;font-size:14.5px;overflow-wrap:anywhere;word-break:break-word}
+.msg.user{align-self:flex-start;background:rgba(124,140,248,.16);border:1px solid rgba(124,140,248,.28)}
+.msg.bot{align-self:stretch;background:var(--panel);border:1px solid var(--line)}
+.msg.err{align-self:stretch;background:rgba(251,113,133,.1);border:1px solid rgba(251,113,133,.4);
+  color:#fecdd3;font-size:12.5px}
+.msg.note{align-self:stretch;background:rgba(124,140,248,.07);border:1px dashed rgba(124,140,248,.35);
+  color:var(--dim);font-size:12px;padding:8px 10px;border-radius:10px}
+.msg .who{font-size:11px;color:var(--dim);margin-bottom:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.msg .body{direction:auto;unicode-bidi:plaintext}
+.msg .body p{margin:0 0 8px}
+.msg .body p:last-child{margin-bottom:0}
+.msg .body h3{font-size:15px;margin:10px 0 6px}
+.msg .body ul{margin:4px 0 8px;padding-inline-start:20px}
+.msg .body li{margin:2px 0}
+.msg .body a{color:var(--accent)}
+.msg .body code{background:#0d141c;border:1px solid var(--line);border-radius:6px;padding:1px 5px;
+  font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;direction:ltr;unicode-bidi:embed}
+.codewrap{margin:8px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0b1219}
+.codehead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;
+  background:#0f1720;border-bottom:1px solid var(--line)}
+.codehead .lang{font-size:11px;color:var(--dim);direction:ltr}
+.codehead .copy{font-size:11.5px;padding:4px 9px;border-radius:8px;background:transparent}
+.codewrap pre{margin:0;padding:10px;overflow-x:auto;max-width:100%}
+.codewrap pre code{background:none;border:none;padding:0;font-size:12.5px;white-space:pre;
+  direction:ltr;display:block;text-align:left}
+.routerline{font-size:11px;color:var(--dim);margin-bottom:5px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.routerline b{color:var(--accent);font-weight:600}
+.cursor{display:inline-block;width:7px;height:15px;background:var(--accent);vertical-align:-2px;
+  animation:blink 1s steps(2,start) infinite;border-radius:2px}
+@keyframes blink{50%{opacity:0}}
+.empty{align-self:center;text-align:center;color:var(--dim);font-size:13px;padding:26px 10px}
+.empty .big{font-size:15px;color:var(--txt);margin-bottom:6px}
+.composer{flex:0 0 auto;display:flex;gap:8px;align-items:flex-end;padding:8px 10px;
+  padding-bottom:calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--panel)}
+.composer textarea{flex:1 1 auto;min-width:0;resize:none;max-height:130px;line-height:1.5;border-radius:14px}
+.send{flex:0 0 auto;width:42px;height:42px;border-radius:50%;padding:0;display:flex;align-items:center;
+  justify-content:center;font-size:18px;background:linear-gradient(180deg,#2dd4bf,#1aa89a);
+  border-color:#1aa89a;color:#04211d;font-weight:800}
+.send.stop{background:rgba(251,113,133,.15);border-color:rgba(251,113,133,.5);color:#fecdd3}
+.send[disabled]{opacity:.45}
+.nokeybar{flex:0 0 auto;display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;
+  padding:7px 12px;font-size:12px;color:#fde68a;background:rgba(251,191,36,.08);
+  border-top:1px solid rgba(251,191,36,.3)}
+.nokeybar button{padding:5px 10px;font-size:12px}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40}
+.drawer{position:fixed;top:0;bottom:0;right:0;width:min(84vw,320px);z-index:50;background:var(--panel);
+  border-left:1px solid var(--line);display:flex;flex-direction:column;
+  transition:transform .18s ease;padding-top:env(safe-area-inset-top)}
+.drawer.off{transform:translateX(105%)}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:12px;
+  border-bottom:1px solid var(--line);font-weight:600}
+.chatlist{flex:1 1 auto;min-height:0;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
+.crow{display:flex;align-items:center;gap:4px;border:1px solid transparent;border-radius:10px;padding:2px}
+.crow.on{background:var(--panel2);border-color:var(--line)}
+.crow .cbtn{flex:1 1 auto;min-width:0;text-align:right;background:transparent;border:none;padding:8px 6px}
+.crow .ctitle{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow .cmeta{font-size:10.5px;color:var(--dim);direction:ltr;text-align:right}
+.crow .del{flex:0 0 auto;width:30px;height:30px;padding:0;font-size:12px;background:transparent;
+  border-color:transparent;color:var(--dim)}
+.drawer-foot{padding:10px;border-top:1px solid var(--line)}
+/* In the layout flow, as the first child of the visible view: it pushes content down
+   instead of covering a page title. */
+.toast{flex:0 0 auto;position:static;margin:6px auto 0;transform:none;align-self:center;
+  background:#1f2a38;border:1px solid var(--line);color:var(--txt);font-size:12.5px;padding:8px 14px;
+  border-radius:999px;max-width:88vw;text-align:center}
+
+/* ---- dynamic module registry / manager ---- */
+.mtools{display:flex;flex-direction:column;gap:8px;margin:12px 0 8px}
+#modsearch{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:10px 12px;color:var(--txt);font-family:inherit;font-size:13px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:11.5px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);
+  background:var(--panel);color:var(--dim)}
+.chip.on{border-color:var(--accent);color:var(--accent);background:rgba(45,212,191,.1)}
+.costbar{border:1px solid var(--line);border-radius:12px;padding:9px 11px;font-size:12px;
+  background:var(--panel2);color:var(--txt);line-height:1.6}
+.msec{font-size:12px;color:var(--dim);margin:16px 0 2px;font-weight:600}
+.mcard{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:11px 12px;margin:9px 0}
+.mcard .top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.mcard .nm{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.mcard .ver{font-size:10.5px;color:var(--dim);direction:ltr}
+.mcard .desc{font-size:12.5px;margin:6px 0 0;line-height:1.6;color:var(--txt)}
+.mcard .mtags{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.mcard .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.mcard .acts .btn{flex:0 0 auto;font-size:12px;padding:7px 11px}
+.mcard details{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.mcard summary{font-size:12px;color:var(--dim);cursor:pointer;list-style:none}
+.mcard summary::-webkit-details-marker{display:none}
+.mcard summary:before{content:'▾ '}
+.mcard .kv{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;font-size:11.5px;margin-top:8px}
+.mcard .kv b{color:var(--dim);font-weight:500;white-space:nowrap}
+.mcard .kv span{overflow-wrap:anywhere}
+.mcard .kv a{color:var(--accent)}
+.st{font-size:10.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.st.installed{color:var(--ok);border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.1)}
+.st.available{color:var(--accent);border-color:rgba(45,212,191,.45);background:rgba(45,212,191,.1)}
+.st.planned{color:var(--dim)}
+.st.disabled{color:var(--warn);border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.08)}
+.st.error{color:var(--danger);border-color:rgba(251,113,133,.45);background:rgba(251,113,133,.1)}
+.modview{border:1px solid var(--line);border-radius:12px;padding:10px 11px;margin-top:10px;background:var(--panel2)}
+.modview h4{margin:0 0 6px;font-size:13px}
+.modview ul{margin:4px 0 0;padding-inline-start:18px;font-size:12.5px}
+.modview .row2{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:4px 0;
+  border-bottom:1px solid var(--line)}
+.modview .row2:last-child{border-bottom:none}
+
+  /* modules: registry v2 */
+  .seg{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 6px;margin:4px 0 2px}
+  .seg button{flex:0 0 auto;padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;font-size:12.5px}
+  .seg button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+  .mcard{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;background:var(--card)}
+  .mcard .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .mcard .nm{font-weight:700;font-size:14.5px;line-height:1.35}
+  .mcard .ver{font-size:11px;color:var(--dim);margin-top:2px;word-break:break-all}
+  .mcard .desc{font-size:12.5px;color:var(--dim);margin:7px 0 0;line-height:1.55}
+  .mcard .mtags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+  .mcard .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .mcard details{margin-top:9px;border-top:1px solid var(--line);padding-top:8px}
+  .mcard summary{font-size:12.5px;color:var(--dim);cursor:pointer}
+  .st{font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+  .st.installed{color:var(--ok);border-color:var(--ok)}
+  .st.available{color:var(--fg)}
+  .st.planned{color:var(--dim)}
+  .st.disabled{color:var(--warn);border-color:var(--warn)}
+  .st.error{color:var(--err);border-color:var(--err)}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;font-size:12px;margin-top:8px}
+  .kv b{color:var(--dim);font-weight:600;white-space:nowrap}
+  .kv span{word-break:break-word}
+  .modview{margin-top:10px;padding:10px;border-radius:10px;border:1px dashed var(--line);background:rgba(127,127,127,.06)}
+  .modview h4{margin:0 0 6px;font-size:13px}
+  .modview ul{margin:0;padding-inline-start:18px;font-size:12.5px;line-height:1.7}
+  .msec{font-size:11.5px;color:var(--dim);margin:14px 0 0;letter-spacing:.02em}
+  .costbar{border:1px solid var(--line);border-radius:12px;padding:9px 11px;font-size:12px;line-height:1.6;margin:8px 0}
+  .cfg{display:grid;gap:8px;margin-top:8px}
+  .cfg label{display:grid;gap:3px;font-size:12px}
+  .cfg input,.cfg select{font:inherit;font-size:13px;padding:7px 9px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+  .dep{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-size:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .dep .who{font-weight:600}
+  .dep .stt{font-size:11px;white-space:nowrap}
+  .dep .ok{color:var(--ok)}
+  .dep .bad{color:var(--err)}
+  .logrow{font-size:11.5px;padding:6px 0;border-bottom:1px solid var(--line);display:grid;gap:2px}
+  .logrow .t{color:var(--dim);font-size:10.5px}
+  .srcrow{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;font-size:12px}
+  .srcrow .u{font-size:11px;color:var(--dim);word-break:break-all;margin-top:3px}
+  .btn.small.danger{color:var(--err);border-color:var(--err)}
+
+  /* agents / orchestration */
+  .acard{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:var(--card)}
+  .acard .hd{display:flex;justify-content:space-between;gap:8px;align-items:center}
+  .acard .rl{font-size:11px;color:var(--dim)}
+  .acard input,.acard select,.acard textarea{font:inherit;font-size:12.5px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
+  .acard textarea{min-height:56px;resize:vertical}
+  .acard label{display:block;font-size:11px;color:var(--dim);margin:6px 0 2px}
+  .tl{border-inline-start:2px solid var(--line);padding-inline-start:10px;margin-top:8px;display:grid;gap:6px}
+  .tli{font-size:11.5px;line-height:1.5}
+  .tli .who{font-weight:700}
+  .tli .kind{font-size:10px;color:var(--dim)}
+  .tli.req .kind{color:var(--ok)}
+  .tli.fail .kind,.tli.error .kind{color:var(--err)}
+  .tli.retry .kind{color:var(--warn)}
+  .usage{display:grid;grid-template-columns:1fr auto auto;gap:4px 8px;font-size:11.5px;margin-top:6px}
+  .usage b{font-weight:600}
+  .rep h3,.rep h4{margin:10px 0 4px;font-size:13px}
+  .rep ul{margin:4px 0;padding-inline-start:18px;font-size:12.5px;line-height:1.7}
+  .caps{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:8px 0}
+  .caps label{font-size:11px;color:var(--dim);display:grid;gap:2px}
+  .caps input{font:inherit;font-size:12.5px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <button id="menu" class="icon" aria-label="المحادثات">☰</button>
+    <div class="titles">
+      <div id="viewtitle">المحادثة</div>
+      <div class="subline">
+        <span class="badge-free">مجاني فقط</span>
+        <button id="modelchip" aria-label="الموديل الحالي"><span class="dot"></span><span class="mname">—</span></button>
+      </div>
+    </div>
+    <button id="newchat" class="icon" aria-label="محادثة جديدة">＋</button>
+  </header>
+
+  <!-- VIEW: CHAT -->
+  <main id="v-chat" class="view">
+    <div id="msgs" class="msgs"></div>
+    <div id="nokeybar" class="nokeybar hidden">
+      <span id="nokeymsg">مفيش مفتاح محفوظ، فمش هينفع أبعت.</span>
+      <button id="gokeys" type="button">افتح المفاتيح</button>
+    </div>
+    <div class="composer">
+      <textarea id="input" rows="1" placeholder="اكتب رسالتك…" enterkeyhint="send"></textarea>
+      <button id="send" class="send" type="button" aria-label="إرسال">↑</button>
+    </div>
+  </main>
+
+  <!-- VIEW: MODELS -->
+  <main id="v-models" class="view hidden">
+    <div class="pad">
+      <h1>Model Explorer <span class="tag live">قايمة حقيقية</span></h1>
+      <p class="sub">القايمة بتتبني من بيانات المزوّد نفسه، ومفيش موديل بيدخلها من غير دليل إنه مجاني.</p>
+      <div class="row"><button id="refreshmodels" class="btn primary">تحديث من المزوّدين</button></div>
+      <div id="refreshstate" class="note"></div>
+      <div class="rule">
+        <b>القاعدة:</b> OpenRouter بيتفلتر لايف: لازم اسم الموديل ينتهي بـ «<span class="mono">:free</span>» وسعر الدخل والخرج صفر.
+        Gemini مالوش أسعار في الـAPI، فقايمته جاية من صفحة أسعار Google نفسها وبيتكتب جنبها تاريخ آخر تحقق.
+        وكل موديل Gemini هنا لازم يكون ردّ فعلاً على طلب حقيقي على مفتاحك؛ اللي بيرجع 404 أو 503 أو مش بيرد في الوقت بيتشال من القايمة.
+        اللي مش متأكدين إنه مجاني مش بيظهر هنا ومش بيتنادى.
+      </div>
+      <div id="explorer"></div>
+    </div>
+  </main>
+
+  <!-- VIEW: KEYS -->
+  <main id="v-keys" class="view hidden">
+    <div class="pad">
+      <h1>مدير المفاتيح</h1>
+      <div class="warn">
+        <b>المفتاح بيتخزن فين بالظبط:</b> في وضع الجلسة المفتاح في <span class="mono">sessionStorage</span> بس
+        (بيتمسح لما تقفل التاب، ومش بيروح لـ<span class="mono">localStorage</span> خالص).
+        في وضع التشفير بيتحفظ على الجهاز مشفّر بـAES-GCM بمفتاح متولّد من كلمة سر عندك بـPBKDF2،
+        وكلمة السر نفسها مش بتتخزن في أي مكان — لو نسيتها المفاتيح ما بتتفتحش، وتمسحها وتدخلها تاني.
+        في الحالتين، أي حد شغّال على نفس الجهاز والتطبيق مفتوح يقدر يقرا المفتاح من الذاكرة،
+        وسياسة الأمان (CSP) بتمنع أي سكربت خارجي إنه يشتغل في الصفحة.
+        التطبيق مش بيبعت المفتاح لأي مكان غير المزوّد نفسه. متحطش مفتاح مربوط بحساب فيه فلوس حقيقية،
+        وامسحه من هنا ومن لوحة المزوّد لو شكيت فيه.
+      </div>
+      <div id="setupstate"></div>
+      <div id="keycards"></div>
+      <h2>بيانات الجهاز</h2>
+      <div class="row"><button id="wipe" class="btn danger">امسح كل المفاتيح والمحادثات</button></div>
+      <div class="links">
+        <div>آخر تحقق من قوايم الموديلات: 8 ديسمبر 2026</div>
+        <a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noopener">أسعار Gemini (ai.google.dev/gemini-api/docs/pricing)</a>
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">مفتاح Gemini (aistudio.google.com/apikey)</a>
+        <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">مفتاح OpenRouter (openrouter.ai/keys)</a>
+        <a href="https://openrouter.ai/docs/api-reference/limits" target="_blank" rel="noopener">حدود المجاني: 20 طلب/دقيقة و50/يوم قبل شراء 10 كريدت</a>
+      </div>
+      <p class="note">خطة Google المجانية بتستخدم اللي بتبعته لتحسين منتجاتها. لو ده يهمك، استخدم OpenRouter أو سيرفر خاص.</p>
+    </div>
+  </main>
+
+  <!-- VIEW: SYSTEM -->
+  <main id="v-system" class="view hidden">
+    <div class="pad">
+      <h1>حالة النظام</h1>
+      <p class="sub">إيه اللي شغال فعلاً في النسخة دي، وإيه اللي لسه مش مبني. مفيش حاجة هنا بتدّعي إنها موجودة.</p>
+      <h2>شغال دلوقتي</h2>
+      <div id="builtlist"></div>
+      <h2>متوقف بسياسة الأمان (CSP)</h2>
+      <div class="mlist">
+        <div class="card"><div class="card-head"><span class="nm">سيرفر خاص على مضيف خارجي</span><span class="tag off">متعطّل</span></div>
+          <div class="sub">سياسة الأمان بتسمح بالاتصال بـOpenRouter وGemini وlocalhost/127.0.0.1 بس. أي مضيف تاني مش متاح في النسخة دي، وده مقصود: سياسة أوسع معناها إن أي ثغرة XSS تقدر تبعت المفتاح لأي دومين.</div></div>
+        <div class="card"><div class="card-head"><span class="nm">استيراد سجل موديولات من رابط خارجي</span><span class="tag off">متعطّل</span></div>
+          <div class="sub">نفس السبب. الاستيراد من localhost/127.0.0.1 شغال، وأي رابط خارجي التطبيق بيرفضه ويقول السبب بدل ما يفشل في السكوت.</div></div>
+        <div class="card"><div class="card-head"><span class="nm">اختبار تنفيذ الكود (js1) في التقييم</span><span class="tag">مشغّل في worker معزول</span></div>
+          <div class="sub">بيتنفّذ في worker مؤقت من غير DOM ومن غير وصول لتخزين الصفحة، وبيتقفل بعد ثانية ونص، والصفحة نفسها مافهاش eval ولا new Function. لو المتصفح ماعندوش Worker، الاختبار بيظهر كـskipped بدل ما يعدّي أو يفشل بالسكوت.</div></div>
+      </div>
+      <h2>مش مبني لسه</h2>
+      <div id="modlist" class="mlist"></div>
+      <h2>ليه التطبيق ملف واحد</h2>
+      <p class="sub">الطبقات (Providers / Catalog / Router / Chat service / Storage / UI) مفصولة جوه الملف الواحد.
+      مفيش <span class="mono">import</span> بين ملفات لأن كروم على أندرويد بيمنع الموديولات من <span class="mono">file://</span>،
+      فأي تقسيم لملفات هيكسر التطبيق على موبايلك. نفس الطبقات بتنتقل لـFlutter + Backend زي ما هي، والشرح في ملف ARCHITECTURE.md.</p>
+      <h2>مصادر الأرقام</h2>
+      <div class="links">
+        <a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noopener">Gemini pricing</a>
+        <a href="https://openrouter.ai/api/v1/models" target="_blank" rel="noopener">OpenRouter models</a>
+        <a href="https://openrouter.ai/docs/api-reference/limits" target="_blank" rel="noopener">OpenRouter limits</a>
+      </div>
+    </div>
+  </main>
+
+  <!-- VIEW: MODULES (dynamic registry) -->
+  <main id="v-agents" class="view hidden">
+    <div class="pad">
+      <h1>الوكلاء</h1>
+      <p class="sub">محرك تنسيق حقيقي: كل وكيل له دوره وتعليماته وموديله، وكل وكيل بيعمل طلبه بنفسه. المدير بيقسّم، والفريق بينفّذ، والمراجع بيحكم بمعايير مكتوبة، وبعدين المدير بيجمّع.</p>
+      <div class="rule">
+        <b>مفيش sandbox للوكلاء ومفيش تشغيل 24/7:</b> المحرك بيشتغل وأنت فاتح التطبيق بس، ومفيش أدوات خارجية بتتنفّذ.
+        الحاجة الوحيدة اللي بتتنفّذ هي كود الموديل في اختبار التقييم، وده جوه worker معزول مالوش وصول للصفحة ولا للتخزين وبيتقفل بعد ثانية ونص.
+        كل الطلبات على موديلات مجانية. الحدود صلبة: من ٣ لـ ٥ وكلاء، من ٠ لـ ٣ جولات مراجعة، سقف توكن للمهمة، وقت لكل طلب،
+        ووقف تلقائي بعد فشل متتالي — وأي حد بيتحط بيوقف المهمة ويقول في التقرير إنها ناقصة.
+      </div>
+      <div id="agentstate" class="note"></div>
+      <div class="msec">الفريق</div>
+      <div id="teamlist"></div>
+      <div class="acts" style="margin-top:6px"><button class="btn small" id="addagent">+ ضيف وكيل</button><button class="btn small" id="resetteam">فريق افتراضي</button></div>
+      <div class="msec">الحدود</div>
+      <div class="caps">
+        <label>أقصى طلبات للمهمة<input id="capreq" type="number" min="3" max="40"></label>
+        <label>أقصى توكن لكل وكيل<input id="captok" type="number" min="200" max="4000"></label>
+        <label>أقصى جولات مراجعة<input id="capround" type="number" min="0" max="4"></label>
+        <label>أقصى وكلاء في التقسيم<input id="capagents" type="number" min="1" max="5"></label>
+        <label>سقف التوكن للمهمة<input id="captot" type="number" min="500" max="30000"></label>
+        <label>وقت الطلب (ثانية)<input id="captimeout" type="number" min="5" max="120"></label>
+        <label>أقصى فشل متتالي<input id="capfail" type="number" min="1" max="5"></label>
+      </div>
+      <div class="msec">المهمة</div>
+      <textarea id="agenttask" placeholder="اكتب المهمة اللي عايز الفريق ينفذها…" style="width:100%;min-height:84px;font:inherit;font-size:13px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)"></textarea>
+      <div id="estimate" class="est"></div>
+      <div class="acts" style="margin-top:8px">
+        <button class="btn primary" id="runteam">شغّل الفريق</button>
+        <button class="btn small" id="stopteam">وقف</button>
+        <button class="btn small" id="demorun">جرّب مهمة تجريبية</button>
+      </div>
+      <div class="msec">التنفيذ</div>
+      <div id="runtimeline"></div>
+      <div id="runreport"></div>
+      <div class="msec">مهام سابقة</div>
+      <div id="runhistory"></div>
+    </div>
+  </main>
+
+  <main id="v-modules" class="view hidden">
+    <div class="pad">
+      <h1>الموديولات</h1>
+      <p class="sub">السجل ملف مستقل (<span class="mono">registry.json</span>) بيعرّف إيه الموجود. إضافة موديول = تعديل الملف ده بس، من غير أي تعديل في كود التطبيق.</p>
+      <div class="rule">
+        <b>تعريف ≠ تسجيل ≠ تثبيت ≠ تشغيل:</b> مجرد وجود موديول في السجل مش تثبيت ولا تشغيل. مفيش كود خارجي بيتنفّذ جوه التطبيق،
+        وأي نوع محتاج runtime (MCP / Skills / وكلاء / تكاملات / إضافات مجتمع) مكتوب في صفّه إنه مش شغال وليه.
+      </div>
+      <div class="seg" id="modtabs">
+        <button data-mtab="market" class="on">السوق</button>
+        <button data-mtab="installed">المثبتة</button>
+        <button data-mtab="updates">التحديثات</button>
+        <button data-mtab="deps">الاعتماديات</button>
+        <button data-mtab="security">الأمان</button>
+        <button data-mtab="sources">المصادر</button>
+      </div>
+      <div class="mtools" id="modtools">
+        <input id="modsearch" type="search" placeholder="ابحث بالاسم أو الوصف أو التصنيف…" autocomplete="off">
+        <div class="chips" id="modkinds"></div>
+        <div class="chips" id="modstats"></div>
+      </div>
+      <div id="costbar" class="costbar"></div>
+      <div id="modstate" class="note"></div>
+      <div id="modbody"></div>
+    </div>
+  </main>
+
+  <nav id="tabbar">
+    <button data-view="chat" class="on"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>محادثة</button>
+    <button data-view="models"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>الموديلات</button>
+    <button data-view="keys"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><circle cx="8" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 12h9M17 12v4M20 12v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>المفاتيح</button>
+    <button data-view="modules"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 7h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="9.5" cy="7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="14.5" cy="17" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>الموديولات</button>
+    <button data-view="agents"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><circle cx="9" cy="8" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16.5" cy="14.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 19c.6-2.6 2.4-4 4.5-4s3.9 1.4 4.5 4M14 9.5c1.6 0 2.8 1 3.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>الوكلاء</button>
+    <button data-view="system"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>النظام</button>
+  </nav>
+</div>
+
+<div id="scrim" class="scrim hidden"></div>
+<aside id="drawer" class="drawer off">
+  <div class="drawer-head"><span>المحادثات</span><button id="closedrawer" class="icon" style="border:none;background:transparent">✕</button></div>
+  <div style="padding:10px"><button id="drawernew" class="btn primary wide">محادثة جديدة</button></div>
+  <div id="chatlist" class="chatlist"></div>
+  <div class="drawer-foot"><button id="drawerkeys" class="btn wide">المفاتيح والإعدادات</button></div>
+</aside>
+  <div id="welcome" class="wel hidden">
+    <div class="welcard">
+      <h2>Agent Hub</h2>
+      <p>تطبيق في المتصفح بيشغّل محادثة وفريق وكلاء صغير — مدير بيقسّم، منفّذين، ومراجع بيحكم بمعايير — على موديلات مجانية بمفتاحك انت.</p>
+      <p>مفيش سيرفر ولا حساب عندنا: المفتاح بيفضل على جهازك، وكل طلب بيروح للمزوّد اللي انت اخترته وبس.</p>
+      <p>ولو معندكش مفتاح، جرّب المهمة التجريبية: بتشغّل نفس المحرك بردود مسجّلة، ومكتوب عليها في كل شاشة إنها محاكاة مش ردود حقيقية.</p>
+      <div class="acts" style="margin-top:10px">
+        <button class="btn primary" id="wildemo">جرّب مهمة تجريبية</button>
+        <button class="btn small" id="wildismiss">أبدأ بنفسي</button>
+      </div>
+      <div class="note">التجربة دي من غير مفتاح ومن غير نت، وبتستهلك صفر طلبات من العدّاد.</div>
+    </div>
+  </div>
+
+
+<script>
