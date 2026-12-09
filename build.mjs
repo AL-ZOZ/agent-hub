@@ -4,7 +4,9 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 const ORDER = ['storage.js', 'prelude.js', 'catalog.js', 'router.js', 'chatService.js', 'modules.js', 'orchestrator.js', 'ui.js'];
-const head = readFileSync('src/shell-head.html', 'utf8');
+/* A trailing newline is tolerated here too (see scripts/mkentry.mjs): the GitHub
+   web editor always saves one, and it must not change the bytes this build emits. */
+const head = readFileSync('src/shell-head.html', 'utf8').replace(/\n+$/, '');
 const foot = readFileSync('src/shell-foot.html', 'utf8');
 const body = ORDER.map(f => readFileSync('src/' + f, 'utf8')).join('');
 
