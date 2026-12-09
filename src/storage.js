@@ -16,6 +16,14 @@ Hub.util = (function(){
   function now(){ return Date.now(); }
   function fmtDate(ts){ try{ return new Date(ts).toLocaleString('ar-EG',
     {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
+  /* One place that turns anything thrown into display text. Every surface uses this
+     instead of building its own string, so the wording cannot drift surface by surface. */
+  function errorText(e, fallback){
+    var m = '';
+    try{ m = (e && e.message) ? String(e.message) : (e == null ? '' : String(e)); }catch(_){ m = ''; }
+    if(m && m.trim()) return m;
+    return fallback == null ? 'خطأ غير معروف' : String(fallback);
+  }
   function toast(msg){ var t=document.createElement('div'); t.className='toast'; t.textContent=msg;
     /* In the flow of the visible view's scroll area, not a fixed overlay, so it never
        covers a page title and never moves the view's own box. */
@@ -37,7 +45,7 @@ Hub.util = (function(){
       });
     }
   }
-  return {esc:esc, uid:uid, now:now, fmtDate:fmtDate, toast:toast, copyText:copyText, CHECKED:CHECKED};
+  return {esc:esc, uid:uid, now:now, fmtDate:fmtDate, toast:toast, errorText:errorText, copyText:copyText, CHECKED:CHECKED};
 })();
 
 /* ---------------- markdown (own mini renderer, escapes first) ---------------- */
@@ -140,7 +148,7 @@ Hub.sandbox = (function(){
         try{ URL.revokeObjectURL(url); }catch(e){}
         res(v);
       }
-      try{ w = new Worker(url); }catch(e){ finish({ok:null, why:'الـworker اترفض: ' + String((e && e.message) || e)}); return; }
+      try{ w = new Worker(url); }catch(e){ finish({ok:null, why:'الـworker اترفض: ' + Hub.util.errorText(e)}); return; }
       w.onmessage = function(ev){ finish({ok: !!(ev.data && ev.data.ok), err:(ev.data && ev.data.err) || null}); };
       w.onerror = function(){ finish({ok:false, why:'خطأ في الـworker'}); };
       timer = setTimeout(function(){ finish({ok:false, why:'تجاوز الوقت'}); }, TIMEOUT);
