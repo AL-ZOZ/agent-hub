@@ -296,7 +296,7 @@ Hub.catalog = (function(){
   }
   /* Arabic message per failure kind, so the UI never shows a raw status code alone */
   function arMsg(err){
-    var st = statusOf(err), m = String((err && err.message) || err || '');
+    var st = statusOf(err), m = Hub.util.errorText(err, '');
     if(st === 401 || st === 403) return 'المفتاح مرفوض أو منتهي (' + st + '). راجع المفتاح في تبويب المفاتيح.';
     if(st === 404) return 'المسار مش موجود عند المزوّد (404). غالبًا الـAPI اتغيّر.';
     if(st === 429) return 'المزوّد رافض بسبب حد الطلبات (429). استنى شوية وجرّب تاني.';
