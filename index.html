@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+JtLOuRY0UfYlAEVA+Yo1ZrW3tTor3LiZtRj0HykiCQ='; style-src 'unsafe-inline'; img-src data: https:; connect-src 'self' https://openrouter.ai https://generativelanguage.googleapis.com http://localhost:* http://127.0.0.1:*; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src blob:; manifest-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OU2LRc0x9XjtsKu3GY46q4wHFSJ/PFVMaZfyGQsOr6s='; style-src 'unsafe-inline'; img-src data: https:; connect-src 'self' https://openrouter.ai https://generativelanguage.googleapis.com http://localhost:* http://127.0.0.1:*; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src blob:; manifest-src 'none'">
 <meta name="description" content="Agent Hub - chat and a small agent team on free models with your own key. One file, no server.">
 <title>Agent Hub</title>
 <style>
@@ -3705,6 +3705,7 @@ Hub.ui = (function(){
         'وتقدر تكمل من أول خطوة مش خالصة.<div class="acts" style="margin-top:6px">' +
         '<button class="btn small primary" data-resume="' + esc(run.id) + '">استكمل المهمة</button></div></div>';
     }
+    banner += budgetBanner;
     $('runtimeline').innerHTML = banner +
       '<div class="note"><b>الحالة:</b> ' + esc(st) + ' · ' + run.usage.requests + '/' + run.caps.maxRequests + ' طلب · ' +
       esc(Hub.orchestrator.tokenLine(run)) + ' · ' + run.models + ' موديل مختلف' +
