@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OU2LRc0x9XjtsKu3GY46q4wHFSJ/PFVMaZfyGQsOr6s='; style-src 'unsafe-inline'; img-src data: https:; connect-src 'self' https://openrouter.ai https://generativelanguage.googleapis.com http://localhost:* http://127.0.0.1:*; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src blob:; manifest-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YaFb9GGuCAA/toyPBb6AkSkxL019+UNni9MJ69lJTn8='; style-src 'unsafe-inline'; img-src data: https:; connect-src 'self' https://openrouter.ai https://generativelanguage.googleapis.com http://localhost:* http://127.0.0.1:*; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src blob:; manifest-src 'none'">
 <meta name="description" content="Agent Hub - chat and a small agent team on free models with your own key. One file, no server.">
 <title>Agent Hub</title>
 <style>
@@ -51,6 +51,21 @@ input:focus,textarea:focus{border-color:var(--accent)}
 #tabbar button{overflow:hidden}
 #tabbar button.on{color:var(--txt);background:var(--panel2)}
 .view{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+/* quality test page: one comparison table across models, scrolls sideways at 390px */
+.qwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:8px}
+.qtable{width:100%;border-collapse:collapse;font-size:11px}
+.qtable th{color:var(--dim);font-weight:600;font-size:10.5px;padding:5px 4px;
+  border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.qtable td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.qtable td.num{direction:ltr;text-align:left;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap}
+.qsub{font-size:10px;color:var(--dim);margin-top:2px}
+.qseed{font-size:9px;font-weight:700;padding:1px 5px;border-radius:999px;
+  border:1px solid var(--warn);color:var(--warn);margin-inline-start:4px;white-space:nowrap}
+.qfoot{font-size:10.5px;color:var(--dim);margin-top:6px;line-height:1.6}
+.qrow{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11px}
+.qid{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.qnum{flex:0 0 auto;color:var(--dim);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px}
+.qbadge{flex:0 0 auto;font-size:9px;font-weight:700;padding:1px 6px;border-radius:999px;border:1px solid var(--line)}
 .pad{overflow-y:auto;padding:14px 12px calc(28px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
 h1{font-size:20px;margin:2px 0 6px}
 h2{font-size:15.5px;margin:20px 0 8px}
@@ -431,6 +446,10 @@ p{margin:0 0 10px}
     </div>
   </main>
 
+  <main id="v-quality" class="view hidden">
+    <div class="pad" id="qualitypad"></div>
+  </main>
+
   <main id="v-modules" class="view hidden">
     <div class="pad">
       <h1>الموديولات</h1>
@@ -464,6 +483,7 @@ p{margin:0 0 10px}
     <button data-view="keys"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><circle cx="8" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 12h9M17 12v4M20 12v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>المفاتيح</button>
     <button data-view="modules"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 7h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="9.5" cy="7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="14.5" cy="17" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>الموديولات</button>
     <button data-view="agents"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><circle cx="9" cy="8" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16.5" cy="14.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 19c.6-2.6 2.4-4 4.5-4s3.9 1.4 4.5 4M14 9.5c1.6 0 2.8 1 3.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>الوكلاء</button>
+    <button data-view="quality"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 12.2l2.7 2.7L16.2 9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>الجودة</button>
     <button data-view="system"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>النظام</button>
   </nav>
 </div>
@@ -2956,6 +2976,36 @@ Hub.orchestrator = (function(){
   function evalSave(r){ var a = evalAll(); a.unshift(r); a = a.slice(0, 30); try{ localStorage.setItem(EVKEY, JSON.stringify(a)); }catch(e){} return r; }
   function evalClear(){ try{ localStorage.removeItem(EVKEY); }catch(e){} }
 
+  /* A stored example record, marked as seeded wherever it is shown. It exists so the quality
+     page can be rendered and checked without spending a real request, and it never claims a
+     real run happened: every task note says so and the record carries seeded:true. */
+  function evalSeed(){
+    var now = U.now();
+    var tasks = DATASET.map(function(t, i){
+      var fin = (i % 4 === 3) ? 'fail' : ((i % 7 === 6) ? 'inconclusive' : 'pass');
+      return {id:t.id, cat:t.cat, fab:!!t.fab, prompt:'', answer:'',
+              ms:1200 + i * 130, reqs:2 + (i % 3), reqsWork:1 + (i % 2), workTokens:240 + i * 17,
+              det:(fin === 'pass' ? true : (fin === 'fail' ? false : null)),
+              judge:null, judge2:null, agree:(i % 5 === 0 ? false : (i % 3 === 0 ? true : null)),
+              final:fin, note:'سجل مثال — مش تشغيل حقيقي', infra:null, fabricated:false, fabricatedBy:null};
+    });
+    var passed = tasks.filter(function(x){ return x.final === 'pass'; }).length;
+    var failed = tasks.filter(function(x){ return x.final === 'fail'; }).length;
+    var inconcl = tasks.filter(function(x){ return x.final === 'inconclusive'; }).length;
+    var sum = function(k){ return tasks.reduce(function(a, x){ return a + (x[k] || 0); }, 0); };
+    return evalSave({id:'eval-seed-' + now, at:now, seeded:true, simulated:false,
+      model:'موديل مثال (بذرة)', modelId:'seed/example', provider:'example',
+      judgeModel:'مقيّم مثال', judgeModelId:'seed/judge',
+      datasetHash:datasetHash(), evalVersion:evaluatorVersion(),
+      tasks:tasks, tokens:{work:sum('workTokens'), judge:0, total:sum('workTokens'), source:'seed'},
+      ms:sum('ms'), requests:sum('reqs'),
+      passed:passed, failed:failed, inconclusive:inconcl, disputed:0, unjudged:inconcl,
+      successRate:(passed + failed) ? Math.round(passed * 100 / (passed + failed)) : 0,
+      judgeAgreementCount:{agree:4, total:5}, judgeAgreement:80,
+      fabricated:0, fabricationTraps:tasks.filter(function(x){ return x.fab; }).length,
+      infrastructureFailures:0, stopped:null});
+  }
+
   var JUDGE_TIMEOUT_MS = 90000, JUDGE_ATTEMPTS = 2, JUDGE_MAX_TOKENS = 2000;
   var MIN_CONFIDENCE = 60, SECOND_JUDGE_BELOW = 85;
   /* fixed sample: the second judge always runs here so agreement is measured every run */
@@ -3044,13 +3094,16 @@ Hub.orchestrator = (function(){
       chain = chain.then(function(){
         if(run.stopped) return;
         var t0 = (new Date()).getTime();
-        var item = {id:task.id, cat:task.cat, prompt:task.prompt, answer:'', ms:0, workTokens:0,
+        var req0 = run.usage.requests || 0;
+        var item = {id:task.id, cat:task.cat, prompt:task.prompt, answer:'', ms:0, workTokens:0, reqs:0, reqsWork:0,
                     det:null, fab:!!task.fab, judge:null, judge2:null, agree:null, final:null, note:'', infra:null};
         return callAgent(run, ba, task.prompt, 'تقييم · ' + task.id).then(function(txt){
           var answer = String(txt || '');
           item.ms = (new Date()).getTime() - t0;
           item.answer = answer.slice(0, 1200);
           item.workTokens = (run.log[run.log.length - 1] && run.log[run.log.length - 1].tokens && run.log[run.log.length - 1].tokens.total) || 0;
+          /* requests this task cost, counted while it runs: work calls here, judges added below */
+          item.reqsWork = (run.usage.requests || 0) - req0;
           return Promise.resolve(task.det ? task.det(answer) : null).then(function(detRaw){
           item.det = (detRaw === null || detRaw === undefined) ? null : !!detRaw;
           /* an empty answer is not a refusal: never judge it, never call it a pass */
@@ -3104,7 +3157,7 @@ Hub.orchestrator = (function(){
           item.final = 'inconclusive';
           item.infra = 'provider';
           item.note = 'طلب الموديل فشل: ' + msg;
-        }).then(function(){ res.tasks.push(item); });
+        }).then(function(){ item.reqs = (run.usage.requests || 0) - req0; res.tasks.push(item); });
       });
     });
     return chain.then(function(){
@@ -3238,7 +3291,7 @@ Hub.orchestrator = (function(){
           exportRun:exportRun, previewExport:previewExport, redact:redact, leaks:leaks, tokenLine:tokenLine,
           freeModels:freeModels, DEF_CAPS:DEF_CAPS, ROLES:ROLES,
            estimate:estimate, limits:DAY_LIMITS, startDemo:startDemo,
-           bench:{run:evalRun, tasks:evalTasks, all:evalAll, clear:evalClear, version:evaluatorVersion, datasetHash:datasetHash, selfTest:selfTest, disputeProbe:disputeProbe}};
+           bench:{run:evalRun, tasks:evalTasks, all:evalAll, clear:evalClear, seed:evalSeed, version:evaluatorVersion, datasetHash:datasetHash, selfTest:selfTest, disputeProbe:disputeProbe}};
 })();
 
 Hub.bench = Hub.orchestrator.bench;
@@ -3251,17 +3304,18 @@ Hub.ui = (function(){
 
   function setView(v){
     view = v;
-    ['chat','models','keys','modules','agents','system'].forEach(function(n){
+    ['chat','models','keys','modules','agents','quality','system'].forEach(function(n){
       $('v-' + n).classList.toggle('hidden', n !== v);
     });
     Array.prototype.forEach.call(document.querySelectorAll('#tabbar button'), function(b){
       b.classList.toggle('on', b.getAttribute('data-view') === v);
     });
-    $('viewtitle').textContent = {chat:'المحادثة', models:'الموديلات', keys:'المفاتيح', modules:'الموديولات', agents:'الوكلاء', system:'حالة النظام'}[v];
+    $('viewtitle').textContent = {chat:'المحادثة', models:'الموديلات', keys:'المفاتيح', modules:'الموديولات', agents:'الوكلاء', quality:'اختبار الجودة', system:'حالة النظام'}[v];
     if(v === 'models') renderExplorer();
     if(v === 'keys') renderKeys();
     if(v === 'modules') renderModules();
     if(v === 'agents') renderAgents();
+    if(v === 'quality') renderQuality();
     if(v === 'system') renderSystem();
     if(v === 'chat') renderChat();
     renderChip();
@@ -3802,7 +3856,6 @@ Hub.ui = (function(){
     renderTeam();
     renderEstimate();
     renderRun();
-    renderBench();
     if(agentPoll){ clearTimeout(agentPoll); agentPoll = null; }
     var run = Hub.orchestrator.current();
     /* repaint while a run is live, and once more when its status changes, so the
@@ -4401,63 +4454,119 @@ Hub.ui = (function(){
     setView(any ? 'chat' : 'keys');
     if(!any){ U.toast('محتاج مفتاح واحد على الأقل'); }
   }
-  function renderBench(){
-    var pad = document.querySelector('#v-agents .pad');
+  /* ---------------- quality test page ----------------
+     One table across models, per-task wall time and request count, and a plain statement of
+     what these small fixed tasks do and do not tell you. Simulated runs never reach the table,
+     and a stored example record is labelled as seeded wherever it appears. */
+  var qsel = {agent:'', judge:''};
+
+  function qRuns(){
+    return (Hub.bench.all() || []).filter(function(r){ return !r.simulated; });
+  }
+
+  function qSeedBadge(r){
+    return r.seeded ? '<span class="qseed">بذرة · مثال</span>' : '';
+  }
+
+  function qVerdict(x){
+    if(x.final === 'pass') return {t:'PASS', c:'#22c55e'};
+    if(x.final === 'fail') return {t:'FAIL', c:'#ef4444'};
+    if(x.final === 'disputed') return {t:'DISPUTED', c:'#a78bfa'};
+    return {t:'INCONCLUSIVE', c:'#f59e0b'};
+  }
+
+  function qTable(rows){
+    if(!rows.length) return '<p class="sub">مفيش تقييم حقيقي لسه. شغّل واحد من فوق، والصفوف هتظهر هنا.</p>';
+    var body = rows.map(function(r){
+      var judged = (r.passed || 0) + (r.failed || 0);
+      return '<tr>' +
+        '<td>' + esc(r.model) + qSeedBadge(r) +
+          '<div class="qsub">' + esc(r.provider || '') + ' · ' + esc(U.fmtDate(r.at)) + '</div></td>' +
+        '<td class="num">' + (r.passed || 0) + '/' + judged + '</td>' +
+        '<td class="num">' + (r.successRate || 0) + '%</td>' +
+        '<td class="num">' + ((r.tokens && r.tokens.work) || 0) + '+' + ((r.tokens && r.tokens.judge) || 0) + '</td>' +
+        '<td class="num">' + Math.round((r.ms || 0) / 1000) + 'ث</td>' +
+        '<td class="num">' + (r.requests || 0) + '</td>' +
+        '<td class="num">' + (r.judgeAgreementCount ? (r.judgeAgreementCount.agree + '/' + r.judgeAgreementCount.total) : '-') + '</td>' +
+        '<td class="num">' + ((r.fabricated || 0) + '/' + (r.fabricationTraps || 0)) + '</td>' +
+        '</tr>';
+    }).join('');
+    return '<div class="qwrap"><table class="qtable"><thead><tr>' +
+      '<th>الموديل</th><th>نجح</th><th>%</th><th>توكن</th><th>وقت</th><th>طلبات</th><th>اتفاق</th><th>مخترع</th>' +
+      '</tr></thead><tbody>' + body + '</tbody></table></div>' +
+      '<p class="qfoot">نجح = ناجح من المحسوم (غير المحسوم والمتنازع مش داخلين في النسبة). ' +
+      'توكن = شغل + تحكيم. وقت = مجموع زمن المهام. طلبات = كل طلب اتبعت للموديل والمقيّم في التشغيل. ' +
+      'اتفاق = المقيّم التاني وافق على الأول في العينة الثابتة. مخترع = مهام فيها رقم مخترع من إجمالي فخاخ الاختراع.</p>';
+  }
+
+  function qDetail(r){
+    if(!r) return '';
+    var rows = (r.tasks || []).map(function(x){
+      var st = qVerdict(x);
+      return '<div class="qrow">' +
+        '<span class="qid">' + esc(x.id) + ' <span style="color:var(--dim)">' + esc(x.cat) + '</span></span>' +
+        '<span class="qnum">' + ((x.ms || 0) / 1000).toFixed(1) + 'ث</span>' +
+        '<span class="qnum">' + (x.reqs || 0) + ' طلب</span>' +
+        '<span class="qnum">' + (x.workTokens || 0) + 't</span>' +
+        '<span class="qbadge" style="border-color:' + st.c + ';color:' + st.c + '">' + st.t + '</span>' +
+        '</div>';
+    }).join('');
+    return '<div class="card" style="background:var(--panel2)">' +
+      '<div class="card-head"><div class="nm">تفاصيل آخر تشغيل · ' + esc(r.model) + qSeedBadge(r) + '</div>' +
+      '<span class="badge-free">' + (r.successRate || 0) + '%</span></div>' +
+      '<div class="qsub">مقيّم: ' + esc(r.judgeModel || '-') + ' · eval ' + esc(String(r.evalVersion || '').slice(0, 8)) +
+      ' · data ' + esc(String(r.datasetHash || '').slice(0, 8)) + '</div>' +
+      (r.seeded ? '<p class="qfoot" style="color:var(--warn)">السجل ده مثال محفوظ (بذرة) اتحط عشان الصفحة تتشاف من غير ما نستهلك طلب حقيقي. مفيش أي تشغيل حصل.</p>' : '') +
+      rows + '</div>';
+  }
+
+  function renderQuality(){
+    var pad = document.getElementById('qualitypad');
     if(!pad) return;
-    var card = document.getElementById('benchcard');
-    if(!card){
-      card = document.createElement('div');
-      card.id = 'benchcard'; card.className = 'card';
-      card.innerHTML = '<div class="card-head"><div class="nm">تقييم الأداء (Evaluation)</div></div>' +
-        '<p class="sub">11 مهمة ثابتة في 6 فئات: كود، تحليل، بحث، خطوات، رفض، التزام بالتعليمات. الفحوص اللي الكود يقدر يثبتها بتحصل حتميًا (JSON، حساب، تشغيل الدالة، عدد الأسطر، منع الأرقام المخترعة)، واللي محتاج فهم الكلام بيتحكم بموديل مقيّم مختلف عن الموديل اللي بيتقاس، مع تسجيل إصدار المقيّم وبصمة البيانات.</p>' +
-        '<div class="row"><select id="benchagent" class="mono"></select><select id="benchjudge" class="mono"></select><button class="btn primary small" id="benchrun">شغّل التقييم</button></div>' +
-        '<div id="benchstatus" class="sub"></div><div id="benchout"></div>';
-      pad.appendChild(card);
-      card.querySelector('#benchrun').addEventListener('click', function(){
+    if(!pad.dataset.built){
+      pad.dataset.built = '1';
+      pad.innerHTML =
+        '<h1>اختبار الجودة</h1>' +
+        '<p class="sub">11 مهمة صغيرة ثابتة في 6 فئات: كود، تحليل، بحث، خطوات، رفض، التزام بالتعليمات. ' +
+        'بتشتغل على وكيل من فريقك، واللي محتاج فهم كلام بيتحكم بموديل مقيّم مختلف عن الموديل اللي بيتقاس، مع تسجيل إصدار المقيّم وبصمة البيانات.</p>' +
+        '<div class="rule"><b>المهام دي صغيرة وثابتة.</b> نجاح الموديل فيها معناه إنه نفّذ 11 مهمة محددة النهاردة؛ ' +
+        'ومعناهوش إنه موثوق في شغل حقيقي طويل، ولا إن ده حكم عليه بشكل عام. العدد صغير والنتيجة مش إحصائية.</div>' +
+        '<div class="rule"><b>التشغيلات المحاكاة مستثناة.</b> أي تشغيل ردوده مسجّلة مسبقًا ومش رايحة لموديل حقيقي مش بيدخل الجدول ومش بيتحسب. ' +
+        'الصفوف اللي تحت كلها طلبات حقيقية بمفتاحك.</div>' +
+        '<div class="row"><select id="benchagent" class="mono"></select><select id="benchjudge" class="mono"></select>' +
+        '<button class="btn primary small" id="benchrun">شغّل التقييم</button></div>' +
+        '<div id="benchstatus" class="sub"></div>' +
+        '<div id="qtablebox"></div><div id="qdetail"></div>';
+      pad.querySelector('#benchrun').addEventListener('click', function(){
         var sel = document.getElementById('benchagent'), js = document.getElementById('benchjudge');
         var st = document.getElementById('benchstatus');
         var id = sel && sel.value;
         if(!id){ if(st) st.textContent = 'اختار وكيل الأول.'; return; }
+        qsel.agent = id; qsel.judge = (js && js.value) || '';
         if(st) st.textContent = 'شغّلنا التقييم… 11 مهمة + تحكيم.';
-        Hub.bench.run(id, js && js.value).then(function(r){
+        Hub.bench.run(id, qsel.judge).then(function(r){
           if(st) st.textContent = 'خلص: ' + r.passed + '/' + (r.passed + r.failed) + ' ناجح · ' + r.unjudged + ' من غير حكم · ' +
-            r.tokens.work + ' توكن شغل + ' + r.tokens.judge + ' تحكيم · ' + Math.round(r.ms / 1000) + 'ث' + (r.stopped ? ' · اتوقف: ' + r.stopped : '');
-          renderBench();
+            r.tokens.work + ' توكن شغل + ' + r.tokens.judge + ' تحكيم · ' + Math.round(r.ms / 1000) + 'ث' +
+            (r.stopped ? ' · اتوقف: ' + r.stopped : '');
+          renderQuality();
         }, function(e){ if(st) st.textContent = 'فشل: ' + U.errorText(e); });
       });
     }
     var t = Hub.orchestrator.team();
     function fill(sel, withNone){
       if(!sel) return;
-      var want = sel.value;
       sel.innerHTML = (withNone ? '<option value="">المقيّم: أول موديل مختلف</option>' : '') +
-        (t.agents || []).map(function(a){ return '<option value="' + a.id + '">' + esc(a.name + (a.model ? ' · ' + a.model.name : ' · مفيش موديل')) + '</option>'; }).join('');
+        (t.agents || []).map(function(a){
+          return '<option value="' + esc(a.id) + '">' + esc(a.name + (a.model ? ' · ' + a.model.name : ' · مفيش موديل')) + '</option>';
+        }).join('');
+      var want = qsel[sel.id === 'benchjudge' ? 'judge' : 'agent'];
       if(want) sel.value = want;
     }
-    fill(card.querySelector('#benchagent'), false);
-    fill(card.querySelector('#benchjudge'), true);
-    var out = card.querySelector('#benchout');
-    var rows = Hub.bench.all();
-    if(!rows.length){ out.innerHTML = '<p class="sub">مفيش تقييمات لسه.</p>'; return; }
-    out.innerHTML = rows.slice(0, 6).map(function(r){
-      var judged = (r.passed || 0) + (r.failed || 0);
-      var head = '<div class="card" style="background:var(--panel2)"><div class="card-head"><div class="nm">' + esc(r.model) + '</div>' +
-        '<span class="badge-free">' + (r.successRate || 0) + '%</span></div>' +
-        '<div class="mono" style="font-size:11px;color:var(--dim);direction:ltr;text-align:left">' + esc((r.provider || '') + ' · ' + r.passed + '/' + judged + ' pass' + (r.unjudged ? ' · ' + r.unjudged + ' unjudged' : '') + ' · ' + r.tokens.work + 't work + ' + r.tokens.judge + 't judge · ' + Math.round(r.ms / 1000) + 's') + '</div>' +
-        '<div class="mono" style="font-size:10.5px;color:var(--dim);direction:ltr;text-align:left;margin-top:2px">judge ' + esc(r.judgeModel || '-') + ' · agree ' + (r.judgeAgreementCount ? (r.judgeAgreementCount.agree + '/' + r.judgeAgreementCount.total) : '-') + ' · disputed ' + (r.disputed || 0) + ' · inconcl ' + (r.inconclusive || 0) + ' · infra ' + (r.infrastructureFailures || 0) + '</div>' +
-        '<div class="mono" style="font-size:10.5px;color:var(--dim);direction:ltr;text-align:left;margin-top:2px">fabricated ' + ((r.fabricated || 0) + '/' + (r.fabricationTraps || 0)) + ' · eval ' + esc((r.evalVersion || '').slice(0, 8)) + ' · data ' + esc((r.datasetHash || '').slice(0, 8)) + '</div>';
-      var body = (r.tasks || []).map(function(x){
-        var st = x.final === 'pass' ? {t:'PASS', c:'#22c55e'} :
-                 x.final === 'fail' ? {t:'FAIL', c:'#ef4444'} :
-                 x.final === 'disputed' ? {t:'DISPUTED', c:'#a78bfa'} : {t:'INCONCLUSIVE', c:'#f59e0b'};
-        return '<div style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11px">' +
-          '<span style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right">' + esc(x.id) + ' <span style="color:var(--dim)">' + esc(x.cat) + '</span></span>' +
-          '<span class="mono" style="flex:0 0 auto;color:var(--dim)">' + (x.workTokens || 0) + 't</span>' +
-          '<span style="flex:0 0 auto;font-size:9px;font-weight:700;letter-spacing:.2px;padding:1px 6px;border-radius:999px;border:1px solid ' + st.c + ';color:' + st.c + '">' + st.t + (x.agree === false ? ' ⚠' : '') + '</span>' +
-        '</div>';
-      }).join('');
-      return head + body + '</div>';
-    }).join('');
+    fill(pad.querySelector('#benchagent'), false);
+    fill(pad.querySelector('#benchjudge'), true);
+    var rows = qRuns();
+    pad.querySelector('#qtablebox').innerHTML = qTable(rows);
+    pad.querySelector('#qdetail').innerHTML = qDetail(rows[0]);
   }
 
   return {init:init, setView:setView, renderChat:renderChat, renderChatList:renderChatList};
