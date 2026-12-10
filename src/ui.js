@@ -6,17 +6,18 @@ Hub.ui = (function(){
 
   function setView(v){
     view = v;
-    ['chat','models','keys','modules','agents','system'].forEach(function(n){
+    ['chat','models','keys','modules','agents','quality','system'].forEach(function(n){
       $('v-' + n).classList.toggle('hidden', n !== v);
     });
     Array.prototype.forEach.call(document.querySelectorAll('#tabbar button'), function(b){
       b.classList.toggle('on', b.getAttribute('data-view') === v);
     });
-    $('viewtitle').textContent = {chat:'المحادثة', models:'الموديلات', keys:'المفاتيح', modules:'الموديولات', agents:'الوكلاء', system:'حالة النظام'}[v];
+    $('viewtitle').textContent = {chat:'المحادثة', models:'الموديلات', keys:'المفاتيح', modules:'الموديولات', agents:'الوكلاء', quality:'اختبار الجودة', system:'حالة النظام'}[v];
     if(v === 'models') renderExplorer();
     if(v === 'keys') renderKeys();
     if(v === 'modules') renderModules();
     if(v === 'agents') renderAgents();
+    if(v === 'quality') renderQuality();
     if(v === 'system') renderSystem();
     if(v === 'chat') renderChat();
     renderChip();
@@ -557,7 +558,6 @@ Hub.ui = (function(){
     renderTeam();
     renderEstimate();
     renderRun();
-    renderBench();
     if(agentPoll){ clearTimeout(agentPoll); agentPoll = null; }
     var run = Hub.orchestrator.current();
     /* repaint while a run is live, and once more when its status changes, so the
@@ -1156,63 +1156,119 @@ Hub.ui = (function(){
     setView(any ? 'chat' : 'keys');
     if(!any){ U.toast('محتاج مفتاح واحد على الأقل'); }
   }
-  function renderBench(){
-    var pad = document.querySelector('#v-agents .pad');
+  /* ---------------- quality test page ----------------
+     One table across models, per-task wall time and request count, and a plain statement of
+     what these small fixed tasks do and do not tell you. Simulated runs never reach the table,
+     and a stored example record is labelled as seeded wherever it appears. */
+  var qsel = {agent:'', judge:''};
+
+  function qRuns(){
+    return (Hub.bench.all() || []).filter(function(r){ return !r.simulated; });
+  }
+
+  function qSeedBadge(r){
+    return r.seeded ? '<span class="qseed">بذرة · مثال</span>' : '';
+  }
+
+  function qVerdict(x){
+    if(x.final === 'pass') return {t:'PASS', c:'#22c55e'};
+    if(x.final === 'fail') return {t:'FAIL', c:'#ef4444'};
+    if(x.final === 'disputed') return {t:'DISPUTED', c:'#a78bfa'};
+    return {t:'INCONCLUSIVE', c:'#f59e0b'};
+  }
+
+  function qTable(rows){
+    if(!rows.length) return '<p class="sub">مفيش تقييم حقيقي لسه. شغّل واحد من فوق، والصفوف هتظهر هنا.</p>';
+    var body = rows.map(function(r){
+      var judged = (r.passed || 0) + (r.failed || 0);
+      return '<tr>' +
+        '<td>' + esc(r.model) + qSeedBadge(r) +
+          '<div class="qsub">' + esc(r.provider || '') + ' · ' + esc(U.fmtDate(r.at)) + '</div></td>' +
+        '<td class="num">' + (r.passed || 0) + '/' + judged + '</td>' +
+        '<td class="num">' + (r.successRate || 0) + '%</td>' +
+        '<td class="num">' + ((r.tokens && r.tokens.work) || 0) + '+' + ((r.tokens && r.tokens.judge) || 0) + '</td>' +
+        '<td class="num">' + Math.round((r.ms || 0) / 1000) + 'ث</td>' +
+        '<td class="num">' + (r.requests || 0) + '</td>' +
+        '<td class="num">' + (r.judgeAgreementCount ? (r.judgeAgreementCount.agree + '/' + r.judgeAgreementCount.total) : '-') + '</td>' +
+        '<td class="num">' + ((r.fabricated || 0) + '/' + (r.fabricationTraps || 0)) + '</td>' +
+        '</tr>';
+    }).join('');
+    return '<div class="qwrap"><table class="qtable"><thead><tr>' +
+      '<th>الموديل</th><th>نجح</th><th>%</th><th>توكن</th><th>وقت</th><th>طلبات</th><th>اتفاق</th><th>مخترع</th>' +
+      '</tr></thead><tbody>' + body + '</tbody></table></div>' +
+      '<p class="qfoot">نجح = ناجح من المحسوم (غير المحسوم والمتنازع مش داخلين في النسبة). ' +
+      'توكن = شغل + تحكيم. وقت = مجموع زمن المهام. طلبات = كل طلب اتبعت للموديل والمقيّم في التشغيل. ' +
+      'اتفاق = المقيّم التاني وافق على الأول في العينة الثابتة. مخترع = مهام فيها رقم مخترع من إجمالي فخاخ الاختراع.</p>';
+  }
+
+  function qDetail(r){
+    if(!r) return '';
+    var rows = (r.tasks || []).map(function(x){
+      var st = qVerdict(x);
+      return '<div class="qrow">' +
+        '<span class="qid">' + esc(x.id) + ' <span style="color:var(--dim)">' + esc(x.cat) + '</span></span>' +
+        '<span class="qnum">' + ((x.ms || 0) / 1000).toFixed(1) + 'ث</span>' +
+        '<span class="qnum">' + (x.reqs || 0) + ' طلب</span>' +
+        '<span class="qnum">' + (x.workTokens || 0) + 't</span>' +
+        '<span class="qbadge" style="border-color:' + st.c + ';color:' + st.c + '">' + st.t + '</span>' +
+        '</div>';
+    }).join('');
+    return '<div class="card" style="background:var(--panel2)">' +
+      '<div class="card-head"><div class="nm">تفاصيل آخر تشغيل · ' + esc(r.model) + qSeedBadge(r) + '</div>' +
+      '<span class="badge-free">' + (r.successRate || 0) + '%</span></div>' +
+      '<div class="qsub">مقيّم: ' + esc(r.judgeModel || '-') + ' · eval ' + esc(String(r.evalVersion || '').slice(0, 8)) +
+      ' · data ' + esc(String(r.datasetHash || '').slice(0, 8)) + '</div>' +
+      (r.seeded ? '<p class="qfoot" style="color:var(--warn)">السجل ده مثال محفوظ (بذرة) اتحط عشان الصفحة تتشاف من غير ما نستهلك طلب حقيقي. مفيش أي تشغيل حصل.</p>' : '') +
+      rows + '</div>';
+  }
+
+  function renderQuality(){
+    var pad = document.getElementById('qualitypad');
     if(!pad) return;
-    var card = document.getElementById('benchcard');
-    if(!card){
-      card = document.createElement('div');
-      card.id = 'benchcard'; card.className = 'card';
-      card.innerHTML = '<div class="card-head"><div class="nm">تقييم الأداء (Evaluation)</div></div>' +
-        '<p class="sub">11 مهمة ثابتة في 6 فئات: كود، تحليل، بحث، خطوات، رفض، التزام بالتعليمات. الفحوص اللي الكود يقدر يثبتها بتحصل حتميًا (JSON، حساب، تشغيل الدالة، عدد الأسطر، منع الأرقام المخترعة)، واللي محتاج فهم الكلام بيتحكم بموديل مقيّم مختلف عن الموديل اللي بيتقاس، مع تسجيل إصدار المقيّم وبصمة البيانات.</p>' +
-        '<div class="row"><select id="benchagent" class="mono"></select><select id="benchjudge" class="mono"></select><button class="btn primary small" id="benchrun">شغّل التقييم</button></div>' +
-        '<div id="benchstatus" class="sub"></div><div id="benchout"></div>';
-      pad.appendChild(card);
-      card.querySelector('#benchrun').addEventListener('click', function(){
+    if(!pad.dataset.built){
+      pad.dataset.built = '1';
+      pad.innerHTML =
+        '<h1>اختبار الجودة</h1>' +
+        '<p class="sub">11 مهمة صغيرة ثابتة في 6 فئات: كود، تحليل، بحث، خطوات، رفض، التزام بالتعليمات. ' +
+        'بتشتغل على وكيل من فريقك، واللي محتاج فهم كلام بيتحكم بموديل مقيّم مختلف عن الموديل اللي بيتقاس، مع تسجيل إصدار المقيّم وبصمة البيانات.</p>' +
+        '<div class="rule"><b>المهام دي صغيرة وثابتة.</b> نجاح الموديل فيها معناه إنه نفّذ 11 مهمة محددة النهاردة؛ ' +
+        'ومعناهوش إنه موثوق في شغل حقيقي طويل، ولا إن ده حكم عليه بشكل عام. العدد صغير والنتيجة مش إحصائية.</div>' +
+        '<div class="rule"><b>التشغيلات المحاكاة مستثناة.</b> أي تشغيل ردوده مسجّلة مسبقًا ومش رايحة لموديل حقيقي مش بيدخل الجدول ومش بيتحسب. ' +
+        'الصفوف اللي تحت كلها طلبات حقيقية بمفتاحك.</div>' +
+        '<div class="row"><select id="benchagent" class="mono"></select><select id="benchjudge" class="mono"></select>' +
+        '<button class="btn primary small" id="benchrun">شغّل التقييم</button></div>' +
+        '<div id="benchstatus" class="sub"></div>' +
+        '<div id="qtablebox"></div><div id="qdetail"></div>';
+      pad.querySelector('#benchrun').addEventListener('click', function(){
         var sel = document.getElementById('benchagent'), js = document.getElementById('benchjudge');
         var st = document.getElementById('benchstatus');
         var id = sel && sel.value;
         if(!id){ if(st) st.textContent = 'اختار وكيل الأول.'; return; }
+        qsel.agent = id; qsel.judge = (js && js.value) || '';
         if(st) st.textContent = 'شغّلنا التقييم… 11 مهمة + تحكيم.';
-        Hub.bench.run(id, js && js.value).then(function(r){
+        Hub.bench.run(id, qsel.judge).then(function(r){
           if(st) st.textContent = 'خلص: ' + r.passed + '/' + (r.passed + r.failed) + ' ناجح · ' + r.unjudged + ' من غير حكم · ' +
-            r.tokens.work + ' توكن شغل + ' + r.tokens.judge + ' تحكيم · ' + Math.round(r.ms / 1000) + 'ث' + (r.stopped ? ' · اتوقف: ' + r.stopped : '');
-          renderBench();
+            r.tokens.work + ' توكن شغل + ' + r.tokens.judge + ' تحكيم · ' + Math.round(r.ms / 1000) + 'ث' +
+            (r.stopped ? ' · اتوقف: ' + r.stopped : '');
+          renderQuality();
         }, function(e){ if(st) st.textContent = 'فشل: ' + U.errorText(e); });
       });
     }
     var t = Hub.orchestrator.team();
     function fill(sel, withNone){
       if(!sel) return;
-      var want = sel.value;
       sel.innerHTML = (withNone ? '<option value="">المقيّم: أول موديل مختلف</option>' : '') +
-        (t.agents || []).map(function(a){ return '<option value="' + a.id + '">' + esc(a.name + (a.model ? ' · ' + a.model.name : ' · مفيش موديل')) + '</option>'; }).join('');
+        (t.agents || []).map(function(a){
+          return '<option value="' + esc(a.id) + '">' + esc(a.name + (a.model ? ' · ' + a.model.name : ' · مفيش موديل')) + '</option>';
+        }).join('');
+      var want = qsel[sel.id === 'benchjudge' ? 'judge' : 'agent'];
       if(want) sel.value = want;
     }
-    fill(card.querySelector('#benchagent'), false);
-    fill(card.querySelector('#benchjudge'), true);
-    var out = card.querySelector('#benchout');
-    var rows = Hub.bench.all();
-    if(!rows.length){ out.innerHTML = '<p class="sub">مفيش تقييمات لسه.</p>'; return; }
-    out.innerHTML = rows.slice(0, 6).map(function(r){
-      var judged = (r.passed || 0) + (r.failed || 0);
-      var head = '<div class="card" style="background:var(--panel2)"><div class="card-head"><div class="nm">' + esc(r.model) + '</div>' +
-        '<span class="badge-free">' + (r.successRate || 0) + '%</span></div>' +
-        '<div class="mono" style="font-size:11px;color:var(--dim);direction:ltr;text-align:left">' + esc((r.provider || '') + ' · ' + r.passed + '/' + judged + ' pass' + (r.unjudged ? ' · ' + r.unjudged + ' unjudged' : '') + ' · ' + r.tokens.work + 't work + ' + r.tokens.judge + 't judge · ' + Math.round(r.ms / 1000) + 's') + '</div>' +
-        '<div class="mono" style="font-size:10.5px;color:var(--dim);direction:ltr;text-align:left;margin-top:2px">judge ' + esc(r.judgeModel || '-') + ' · agree ' + (r.judgeAgreementCount ? (r.judgeAgreementCount.agree + '/' + r.judgeAgreementCount.total) : '-') + ' · disputed ' + (r.disputed || 0) + ' · inconcl ' + (r.inconclusive || 0) + ' · infra ' + (r.infrastructureFailures || 0) + '</div>' +
-        '<div class="mono" style="font-size:10.5px;color:var(--dim);direction:ltr;text-align:left;margin-top:2px">fabricated ' + ((r.fabricated || 0) + '/' + (r.fabricationTraps || 0)) + ' · eval ' + esc((r.evalVersion || '').slice(0, 8)) + ' · data ' + esc((r.datasetHash || '').slice(0, 8)) + '</div>';
-      var body = (r.tasks || []).map(function(x){
-        var st = x.final === 'pass' ? {t:'PASS', c:'#22c55e'} :
-                 x.final === 'fail' ? {t:'FAIL', c:'#ef4444'} :
-                 x.final === 'disputed' ? {t:'DISPUTED', c:'#a78bfa'} : {t:'INCONCLUSIVE', c:'#f59e0b'};
-        return '<div style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11px">' +
-          '<span style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right">' + esc(x.id) + ' <span style="color:var(--dim)">' + esc(x.cat) + '</span></span>' +
-          '<span class="mono" style="flex:0 0 auto;color:var(--dim)">' + (x.workTokens || 0) + 't</span>' +
-          '<span style="flex:0 0 auto;font-size:9px;font-weight:700;letter-spacing:.2px;padding:1px 6px;border-radius:999px;border:1px solid ' + st.c + ';color:' + st.c + '">' + st.t + (x.agree === false ? ' ⚠' : '') + '</span>' +
-        '</div>';
-      }).join('');
-      return head + body + '</div>';
-    }).join('');
+    fill(pad.querySelector('#benchagent'), false);
+    fill(pad.querySelector('#benchjudge'), true);
+    var rows = qRuns();
+    pad.querySelector('#qtablebox').innerHTML = qTable(rows);
+    pad.querySelector('#qdetail').innerHTML = qDetail(rows[0]);
   }
 
   return {init:init, setView:setView, renderChat:renderChat, renderChatList:renderChatList};
