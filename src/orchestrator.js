@@ -942,6 +942,36 @@ Hub.orchestrator = (function(){
   function evalSave(r){ var a = evalAll(); a.unshift(r); a = a.slice(0, 30); try{ localStorage.setItem(EVKEY, JSON.stringify(a)); }catch(e){} return r; }
   function evalClear(){ try{ localStorage.removeItem(EVKEY); }catch(e){} }
 
+  /* A stored example record, marked as seeded wherever it is shown. It exists so the quality
+     page can be rendered and checked without spending a real request, and it never claims a
+     real run happened: every task note says so and the record carries seeded:true. */
+  function evalSeed(){
+    var now = U.now();
+    var tasks = DATASET.map(function(t, i){
+      var fin = (i % 4 === 3) ? 'fail' : ((i % 7 === 6) ? 'inconclusive' : 'pass');
+      return {id:t.id, cat:t.cat, fab:!!t.fab, prompt:'', answer:'',
+              ms:1200 + i * 130, reqs:2 + (i % 3), reqsWork:1 + (i % 2), workTokens:240 + i * 17,
+              det:(fin === 'pass' ? true : (fin === 'fail' ? false : null)),
+              judge:null, judge2:null, agree:(i % 5 === 0 ? false : (i % 3 === 0 ? true : null)),
+              final:fin, note:'سجل مثال — مش تشغيل حقيقي', infra:null, fabricated:false, fabricatedBy:null};
+    });
+    var passed = tasks.filter(function(x){ return x.final === 'pass'; }).length;
+    var failed = tasks.filter(function(x){ return x.final === 'fail'; }).length;
+    var inconcl = tasks.filter(function(x){ return x.final === 'inconclusive'; }).length;
+    var sum = function(k){ return tasks.reduce(function(a, x){ return a + (x[k] || 0); }, 0); };
+    return evalSave({id:'eval-seed-' + now, at:now, seeded:true, simulated:false,
+      model:'موديل مثال (بذرة)', modelId:'seed/example', provider:'example',
+      judgeModel:'مقيّم مثال', judgeModelId:'seed/judge',
+      datasetHash:datasetHash(), evalVersion:evaluatorVersion(),
+      tasks:tasks, tokens:{work:sum('workTokens'), judge:0, total:sum('workTokens'), source:'seed'},
+      ms:sum('ms'), requests:sum('reqs'),
+      passed:passed, failed:failed, inconclusive:inconcl, disputed:0, unjudged:inconcl,
+      successRate:(passed + failed) ? Math.round(passed * 100 / (passed + failed)) : 0,
+      judgeAgreementCount:{agree:4, total:5}, judgeAgreement:80,
+      fabricated:0, fabricationTraps:tasks.filter(function(x){ return x.fab; }).length,
+      infrastructureFailures:0, stopped:null});
+  }
+
   var JUDGE_TIMEOUT_MS = 90000, JUDGE_ATTEMPTS = 2, JUDGE_MAX_TOKENS = 2000;
   var MIN_CONFIDENCE = 60, SECOND_JUDGE_BELOW = 85;
   /* fixed sample: the second judge always runs here so agreement is measured every run */
@@ -1030,13 +1060,16 @@ Hub.orchestrator = (function(){
       chain = chain.then(function(){
         if(run.stopped) return;
         var t0 = (new Date()).getTime();
-        var item = {id:task.id, cat:task.cat, prompt:task.prompt, answer:'', ms:0, workTokens:0,
+        var req0 = run.usage.requests || 0;
+        var item = {id:task.id, cat:task.cat, prompt:task.prompt, answer:'', ms:0, workTokens:0, reqs:0, reqsWork:0,
                     det:null, fab:!!task.fab, judge:null, judge2:null, agree:null, final:null, note:'', infra:null};
         return callAgent(run, ba, task.prompt, 'تقييم · ' + task.id).then(function(txt){
           var answer = String(txt || '');
           item.ms = (new Date()).getTime() - t0;
           item.answer = answer.slice(0, 1200);
           item.workTokens = (run.log[run.log.length - 1] && run.log[run.log.length - 1].tokens && run.log[run.log.length - 1].tokens.total) || 0;
+          /* requests this task cost, counted while it runs: work calls here, judges added below */
+          item.reqsWork = (run.usage.requests || 0) - req0;
           return Promise.resolve(task.det ? task.det(answer) : null).then(function(detRaw){
           item.det = (detRaw === null || detRaw === undefined) ? null : !!detRaw;
           /* an empty answer is not a refusal: never judge it, never call it a pass */
@@ -1090,7 +1123,7 @@ Hub.orchestrator = (function(){
           item.final = 'inconclusive';
           item.infra = 'provider';
           item.note = 'طلب الموديل فشل: ' + msg;
-        }).then(function(){ res.tasks.push(item); });
+        }).then(function(){ item.reqs = (run.usage.requests || 0) - req0; res.tasks.push(item); });
       });
     });
     return chain.then(function(){
@@ -1224,7 +1257,7 @@ Hub.orchestrator = (function(){
           exportRun:exportRun, previewExport:previewExport, redact:redact, leaks:leaks, tokenLine:tokenLine,
           freeModels:freeModels, DEF_CAPS:DEF_CAPS, ROLES:ROLES,
            estimate:estimate, limits:DAY_LIMITS, startDemo:startDemo,
-           bench:{run:evalRun, tasks:evalTasks, all:evalAll, clear:evalClear, version:evaluatorVersion, datasetHash:datasetHash, selfTest:selfTest, disputeProbe:disputeProbe}};
+           bench:{run:evalRun, tasks:evalTasks, all:evalAll, clear:evalClear, seed:evalSeed, version:evaluatorVersion, datasetHash:datasetHash, selfTest:selfTest, disputeProbe:disputeProbe}};
 })();
 
 Hub.bench = Hub.orchestrator.bench;
