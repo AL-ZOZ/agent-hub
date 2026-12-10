@@ -51,6 +51,21 @@ input:focus,textarea:focus{border-color:var(--accent)}
 #tabbar button{overflow:hidden}
 #tabbar button.on{color:var(--txt);background:var(--panel2)}
 .view{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+/* quality test page: one comparison table across models, scrolls sideways at 390px */
+.qwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:8px}
+.qtable{width:100%;border-collapse:collapse;font-size:11px}
+.qtable th{color:var(--dim);font-weight:600;font-size:10.5px;padding:5px 4px;
+  border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.qtable td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.qtable td.num{direction:ltr;text-align:left;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap}
+.qsub{font-size:10px;color:var(--dim);margin-top:2px}
+.qseed{font-size:9px;font-weight:700;padding:1px 5px;border-radius:999px;
+  border:1px solid var(--warn);color:var(--warn);margin-inline-start:4px;white-space:nowrap}
+.qfoot{font-size:10.5px;color:var(--dim);margin-top:6px;line-height:1.6}
+.qrow{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11px}
+.qid{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.qnum{flex:0 0 auto;color:var(--dim);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px}
+.qbadge{flex:0 0 auto;font-size:9px;font-weight:700;padding:1px 6px;border-radius:999px;border:1px solid var(--line)}
 .pad{overflow-y:auto;padding:14px 12px calc(28px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
 h1{font-size:20px;margin:2px 0 6px}
 h2{font-size:15.5px;margin:20px 0 8px}
@@ -431,6 +446,10 @@ p{margin:0 0 10px}
     </div>
   </main>
 
+  <main id="v-quality" class="view hidden">
+    <div class="pad" id="qualitypad"></div>
+  </main>
+
   <main id="v-modules" class="view hidden">
     <div class="pad">
       <h1>الموديولات</h1>
@@ -464,6 +483,7 @@ p{margin:0 0 10px}
     <button data-view="keys"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><circle cx="8" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 12h9M17 12v4M20 12v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>المفاتيح</button>
     <button data-view="modules"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 7h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="9.5" cy="7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="14.5" cy="17" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>الموديولات</button>
     <button data-view="agents"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><circle cx="9" cy="8" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16.5" cy="14.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 19c.6-2.6 2.4-4 4.5-4s3.9 1.4 4.5 4M14 9.5c1.6 0 2.8 1 3.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>الوكلاء</button>
+    <button data-view="quality"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 12.2l2.7 2.7L16.2 9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>الجودة</button>
     <button data-view="system"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>النظام</button>
   </nav>
 </div>
